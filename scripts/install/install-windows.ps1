@@ -20,10 +20,47 @@ if (-not $isAdmin) {
     exit 1
 }
 
-$BrowserKeys = [ordered]@{
-    chrome = "HKLM:\SOFTWARE\Policies\Google\Chrome\ExtensionInstallForcelist"
-    edge   = "HKLM:\SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallForcelist"
-    brave  = "HKLM:\SOFTWARE\Policies\BraveSoftware\Brave\ExtensionInstallForcelist"
+$BrowserBaseKeys = [ordered]@{
+    chrome = "HKLM:\SOFTWARE\Policies\Google\Chrome"
+    edge   = "HKLM:\SOFTWARE\Policies\Microsoft\Edge"
+    brave  = "HKLM:\SOFTWARE\Policies\BraveSoftware\Brave"
+}
+
+$InstallSources = @(
+    "https://github.com/jimed-rand/welib-bypass/*",
+    "https://objects.githubusercontent.com/*",
+    "https://release-assets.githubusercontent.com/*"
+)
+
+function Set-ListEntry {
+    param([string]$KeyPath, [string]$Value, [string]$MatchPrefix)
+    if (-not (Test-Path $KeyPath)) {
+        New-Item -Path $KeyPath -Force | Out-Null
+    }
+    $props = Get-ItemProperty -Path $KeyPath
+    $existing = $props.PSObject.Properties | Where-Object {
+        $_.Name -match '^\d+$' -and ($_.Value -eq $Value -or ($MatchPrefix -and $_.Value -like "$MatchPrefix*"))
+    } | Select-Object -First 1
+    if ($existing) {
+        Set-ItemProperty -Path $KeyPath -Name $existing.Name -Value $Value
+        return $existing.Name
+    }
+    $usedNums = @($props.PSObject.Properties | Where-Object { $_.Name -match '^\d+$' } | ForEach-Object { [int]$_.Name })
+    $nextNum = 1
+    while ($usedNums -contains $nextNum) { $nextNum++ }
+    New-ItemProperty -Path $KeyPath -Name "$nextNum" -Value $Value -PropertyType String -Force | Out-Null
+    return "$nextNum"
+}
+
+function Remove-ListEntry {
+    param([string]$KeyPath, [string]$MatchPattern)
+    if (-not (Test-Path $KeyPath)) { return }
+    $props = Get-ItemProperty -Path $KeyPath
+    foreach ($prop in $props.PSObject.Properties) {
+        if ($prop.Name -match '^\d+$' -and $prop.Value -like $MatchPattern) {
+            Remove-ItemProperty -Path $KeyPath -Name $prop.Name
+        }
+    }
 }
 
 $BrowserPaths = @{
@@ -43,63 +80,43 @@ $BrowserPaths = @{
 
 $Targets = @()
 if ($Browser -eq "all") {
-    $Targets = @($BrowserKeys.Keys)
+    $Targets = @($BrowserBaseKeys.Keys)
 } elseif ($Browser -eq "auto") {
-    foreach ($b in $BrowserKeys.Keys) {
+    foreach ($b in $BrowserBaseKeys.Keys) {
         if ($BrowserPaths[$b] | Where-Object { Test-Path $_ }) {
             $Targets += $b
         }
     }
     if ($Targets.Count -eq 0) {
         Write-Host "No specific Chromium binary found; applying policy to all supported browsers."
-        $Targets = @($BrowserKeys.Keys)
+        $Targets = @($BrowserBaseKeys.Keys)
     }
 } else {
     $Targets = @($Browser)
 }
 
 foreach ($b in $Targets) {
-    $regPath = $BrowserKeys[$b]
+    $baseKey = $BrowserBaseKeys[$b]
+    $forceKey = "$baseKey\ExtensionInstallForcelist"
+    $allowKey = "$baseKey\ExtensionInstallAllowlist"
+    $sourcesKey = "$baseKey\ExtensionInstallSources"
 
     if ($Uninstall) {
-        if (-not (Test-Path $regPath)) {
-            Write-Host "No policy key found for ${b}: $regPath"
-            continue
+        Remove-ListEntry -KeyPath $forceKey -MatchPattern "$ExtId;*"
+        Remove-ListEntry -KeyPath $allowKey -MatchPattern "$ExtId"
+        foreach ($src in $InstallSources) {
+            Remove-ListEntry -KeyPath $sourcesKey -MatchPattern $src
         }
-        $props = Get-ItemProperty -Path $regPath
-        $removed = $false
-        foreach ($prop in $props.PSObject.Properties) {
-            if ($prop.Name -match '^\d+$' -and $prop.Value -like "$ExtId;*") {
-                Remove-ItemProperty -Path $regPath -Name $prop.Name
-                Write-Host "Removed policy entry $($prop.Name) for ${b}."
-                $removed = $true
-            }
-        }
-        if (-not $removed) {
-            Write-Host "WeLib Bypass entry not found for ${b}."
-        }
+        Write-Host "Removed WeLib Bypass policies for ${b}."
         continue
     }
 
-    if (-not (Test-Path $regPath)) {
-        New-Item -Path $regPath -Force | Out-Null
+    $slot = Set-ListEntry -KeyPath $forceKey -Value $PolicyValue -MatchPrefix "$ExtId;"
+    Set-ListEntry -KeyPath $allowKey -Value $ExtId -MatchPrefix "$ExtId" | Out-Null
+    foreach ($src in $InstallSources) {
+        Set-ListEntry -KeyPath $sourcesKey -Value $src -MatchPrefix $src | Out-Null
     }
-
-    $props = Get-ItemProperty -Path $regPath
-    $existing = $props.PSObject.Properties | Where-Object {
-        $_.Name -match '^\d+$' -and $_.Value -like "$ExtId;*"
-    }
-
-    if ($existing) {
-        Set-ItemProperty -Path $regPath -Name $existing.Name -Value $PolicyValue
-        Write-Host "Updated policy entry $($existing.Name) for ${b}."
-    } else {
-        $usedNums = @($props.PSObject.Properties | Where-Object { $_.Name -match '^\d+$' } | ForEach-Object { [int]$_.Name })
-        $nextNum = 1
-        while ($usedNums -contains $nextNum) { $nextNum++ }
-        New-ItemProperty -Path $regPath -Name "$nextNum" -Value $PolicyValue -PropertyType String -Force | Out-Null
-        Write-Host "Installed policy entry $nextNum for ${b}."
-    }
+    Write-Host "Installed WeLib Bypass policies for ${b} (Forcelist slot $slot)."
 }
 
 Write-Host ""

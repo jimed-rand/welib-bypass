@@ -103,6 +103,14 @@ for b in "${targets[@]}"; do
 {
   "ExtensionInstallForcelist": [
     "${EXT_ID};${UPDATE_URL}"
+  ],
+  "ExtensionInstallAllowlist": [
+    "${EXT_ID}"
+  ],
+  "ExtensionInstallSources": [
+    "https://github.com/jimed-rand/welib-bypass/*",
+    "https://objects.githubusercontent.com/*",
+    "https://release-assets.githubusercontent.com/*"
   ]
 }
 EOF

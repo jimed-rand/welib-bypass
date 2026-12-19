@@ -68,10 +68,16 @@ for b in "${targets[@]}"; do
   domain="$(browser_domain "$b")"
   if [[ $UNINSTALL -eq 1 ]]; then
     defaults delete "$domain" ExtensionInstallForcelist 2>/dev/null || true
-    echo "Removed ExtensionInstallForcelist preference for ${b} (${domain})."
+    defaults delete "$domain" ExtensionInstallAllowlist 2>/dev/null || true
+    defaults delete "$domain" ExtensionInstallSources 2>/dev/null || true
+    echo "Removed WeLib Bypass policies for ${b} (${domain})."
   else
     defaults write "$domain" ExtensionInstallForcelist -array-add "$ENTRY"
-    echo "Added WeLib Bypass policy for ${b} (${domain})."
+    defaults write "$domain" ExtensionInstallAllowlist -array-add "$EXT_ID"
+    defaults write "$domain" ExtensionInstallSources -array-add "https://github.com/jimed-rand/welib-bypass/*"
+    defaults write "$domain" ExtensionInstallSources -array-add "https://objects.githubusercontent.com/*"
+    defaults write "$domain" ExtensionInstallSources -array-add "https://release-assets.githubusercontent.com/*"
+    echo "Added WeLib Bypass policies for ${b} (${domain})."
   fi
 done
 
