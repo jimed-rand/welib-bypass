@@ -7,15 +7,17 @@ ENTRY="${EXT_ID};${UPDATE_URL}"
 
 UNINSTALL=0
 SELECTED_BROWSER="all"
+MODE="auto-update"
 
 usage() {
   cat <<EOF
 Usage: $(basename "$0") [options]
 
-Configures macOS managed preferences (ExtensionInstallForcelist) for
-WeLib Bypass (.crx) from GitHub Releases.
+Configures macOS managed preferences for WeLib Bypass (.crx) from GitHub Releases.
 
 Options:
+  --mode <mode>      auto-update (default): auto-install & update via updates.xml
+                     manual: allow clicking/installing .crx manually from Releases
   --browser <name>   all (default), chrome, brave, edge
   --uninstall        Remove the WeLib Bypass managed preference
   -h, --help         Show this help message
@@ -33,6 +35,10 @@ browser_domain() {
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --mode)
+      MODE="${2:-}"
+      shift 2
+      ;;
     --browser)
       SELECTED_BROWSER="${2:-}"
       shift 2
@@ -53,6 +59,11 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+if [[ "$MODE" != "auto-update" && "$MODE" != "manual" ]]; then
+  echo "Invalid --mode: $MODE (expected 'auto-update' or 'manual')" >&2
+  exit 1
+fi
+
 targets=()
 if [[ "$SELECTED_BROWSER" == "all" ]]; then
   targets=(chrome brave edge)
@@ -72,12 +83,18 @@ for b in "${targets[@]}"; do
     defaults delete "$domain" ExtensionInstallSources 2>/dev/null || true
     echo "Removed WeLib Bypass policies for ${b} (${domain})."
   else
-    defaults write "$domain" ExtensionInstallForcelist -array-add "$ENTRY"
-    defaults write "$domain" ExtensionInstallAllowlist -array-add "$EXT_ID"
-    defaults write "$domain" ExtensionInstallSources -array-add "https://github.com/jimed-rand/welib-bypass/*"
-    defaults write "$domain" ExtensionInstallSources -array-add "https://objects.githubusercontent.com/*"
-    defaults write "$domain" ExtensionInstallSources -array-add "https://release-assets.githubusercontent.com/*"
-    echo "Added WeLib Bypass policies for ${b} (${domain})."
+    defaults delete "$domain" ExtensionInstallForcelist 2>/dev/null || true
+    defaults delete "$domain" ExtensionInstallAllowlist 2>/dev/null || true
+    defaults delete "$domain" ExtensionInstallSources 2>/dev/null || true
+    if [[ "$MODE" == "manual" ]]; then
+      defaults write "$domain" ExtensionInstallAllowlist -array-add "$EXT_ID"
+      defaults write "$domain" ExtensionInstallSources -array-add "https://github.com/jimed-rand/welib-bypass/*"
+      defaults write "$domain" ExtensionInstallSources -array-add "https://objects.githubusercontent.com/*"
+      defaults write "$domain" ExtensionInstallSources -array-add "https://release-assets.githubusercontent.com/*"
+    else
+      defaults write "$domain" ExtensionInstallForcelist -array-add "$ENTRY"
+    fi
+    echo "Added WeLib Bypass policies (${MODE}) for ${b} (${domain})."
   fi
 done
 

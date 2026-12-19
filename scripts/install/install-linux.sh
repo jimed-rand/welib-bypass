@@ -7,15 +7,18 @@ POLICY_NAME="welib-bypass.json"
 
 UNINSTALL=0
 SELECTED_BROWSER="all"
+MODE="auto-update"
 
 usage() {
   cat <<EOF
 Usage: $(basename "$0") [options]
 
-Configures Chromium-based browser managed policy to install and auto-update
-WeLib Bypass (.crx) from GitHub Releases without Chrome Web Store errors.
+Configures Chromium-based browser managed policy to install WeLib Bypass (.crx)
+from GitHub Releases without Chrome Web Store errors.
 
 Options:
+  --mode <mode>      auto-update (default): auto-install & update via updates.xml
+                     manual: allow clicking/installing .crx manually from Releases
   --browser <name>   all (default), auto, chrome, chromium, brave, edge, vivaldi
   --uninstall        Remove the WeLib Bypass managed policy file(s)
   -h, --help         Show this help message
@@ -24,6 +27,10 @@ EOF
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --mode)
+      MODE="${2:-}"
+      shift 2
+      ;;
     --browser)
       SELECTED_BROWSER="${2:-}"
       shift 2
@@ -43,6 +50,11 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+if [[ "$MODE" != "auto-update" && "$MODE" != "manual" ]]; then
+  echo "Invalid --mode: $MODE (expected 'auto-update' or 'manual')" >&2
+  exit 1
+fi
 
 declare -A POLICY_DIRS=(
   [chrome]="/etc/opt/chrome/policies/managed"
@@ -99,11 +111,9 @@ for b in "${targets[@]}"; do
     fi
   else
     $SUDO mkdir -p "$dir"
-    $SUDO tee "$file" >/dev/null <<EOF
+    if [[ "$MODE" == "manual" ]]; then
+      $SUDO tee "$file" >/dev/null <<EOF
 {
-  "ExtensionInstallForcelist": [
-    "${EXT_ID};${UPDATE_URL}"
-  ],
   "ExtensionInstallAllowlist": [
     "${EXT_ID}"
   ],
@@ -114,8 +124,17 @@ for b in "${targets[@]}"; do
   ]
 }
 EOF
+    else
+      $SUDO tee "$file" >/dev/null <<EOF
+{
+  "ExtensionInstallForcelist": [
+    "${EXT_ID};${UPDATE_URL}"
+  ]
+}
+EOF
+    fi
     $SUDO chmod 644 "$file"
-    echo "Installed policy for ${b}: ${file}"
+    echo "Installed policy (${MODE}) for ${b}: ${file}"
   fi
 done
 

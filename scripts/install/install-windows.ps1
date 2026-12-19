@@ -1,5 +1,7 @@
 [CmdletBinding()]
 param(
+    [ValidateSet("auto-update", "manual")]
+    [string]$Mode = "auto-update",
     [ValidateSet("all", "auto", "chrome", "edge", "brave")]
     [string]$Browser = "all",
     [switch]$Uninstall
@@ -111,12 +113,21 @@ foreach ($b in $Targets) {
         continue
     }
 
-    $slot = Set-ListEntry -KeyPath $forceKey -Value $PolicyValue -MatchPrefix "$ExtId;"
-    Set-ListEntry -KeyPath $allowKey -Value $ExtId -MatchPrefix "$ExtId" | Out-Null
-    foreach ($src in $InstallSources) {
-        Set-ListEntry -KeyPath $sourcesKey -Value $src -MatchPrefix $src | Out-Null
+    if ($Mode -eq "manual") {
+        Remove-ListEntry -KeyPath $forceKey -MatchPattern "$ExtId;*"
+        Set-ListEntry -KeyPath $allowKey -Value $ExtId -MatchPrefix "$ExtId" | Out-Null
+        foreach ($src in $InstallSources) {
+            Set-ListEntry -KeyPath $sourcesKey -Value $src -MatchPrefix $src | Out-Null
+        }
+        Write-Host "Installed WeLib Bypass manual-CRX policies for ${b}."
+    } else {
+        Remove-ListEntry -KeyPath $allowKey -MatchPattern "$ExtId"
+        foreach ($src in $InstallSources) {
+            Remove-ListEntry -KeyPath $sourcesKey -MatchPattern $src
+        }
+        $slot = Set-ListEntry -KeyPath $forceKey -Value $PolicyValue -MatchPrefix "$ExtId;"
+        Write-Host "Installed WeLib Bypass auto-update policy for ${b} (Forcelist slot $slot)."
     }
-    Write-Host "Installed WeLib Bypass policies for ${b} (Forcelist slot $slot)."
 }
 
 Write-Host ""

@@ -37,31 +37,45 @@ Download the latest artifacts from the [GitHub Releases](https://github.com/jime
 
 ### Chromium (Chrome, Edge, Brave, Opera, Vivaldi)
 
-**Option A — Easy CRX auto-install script (recommended, auto-updates via `updates.xml`)**
+**Option A — Easy CRX policy script (auto-update via `updates.xml` or manual `.crx` click-to-install)**
 
-This configures the browser's `ExtensionInstallForcelist` managed policy pointing at the latest GitHub Release `updates.xml` so the `.crx` installs and auto-updates without `CRX_REQUIRED_PROOF_MISSING`:
+Each script supports two mutually exclusive modes so policies never conflict:
+- **`auto-update` (default):** Sets `ExtensionInstallForcelist` pointing to `updates.xml`. Chromium installs and updates the extension automatically in the background (no need to click the `.crx`).
+- **`manual`:** Sets `ExtensionInstallAllowlist` + `ExtensionInstallSources` only. Lets you click/install the `.crx` directly from GitHub Releases and manage/remove it yourself.
 
 - **Linux** (`chrome`, `chromium`, `brave`, `edge`, `vivaldi`):
   ```bash
+  # Auto-install & auto-update via updates.xml (default):
   curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-linux.sh | bash
+  # Or allow manual .crx install from Releases:
+  curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-linux.sh | bash -s -- --mode manual
   # Uninstall:
   curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-linux.sh | bash -s -- --uninstall
   ```
 - **Windows** (run PowerShell as **Administrator** — `chrome`, `edge`, `brave`):
   ```powershell
+  # Auto-install & auto-update via updates.xml (default):
   irm https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-windows.ps1 | iex
+  # Or allow manual .crx install from Releases:
+  & ([scriptblock]::Create((irm https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-windows.ps1))) -Mode manual
   # Uninstall:
   & ([scriptblock]::Create((irm https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-windows.ps1))) -Uninstall
   ```
 - **macOS** (`chrome`, `brave`, `edge`):
   ```bash
+  # Auto-install & auto-update via updates.xml (default):
   curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-macos.sh | bash
+  # Or allow manual .crx install from Releases:
+  curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-macos.sh | bash -s -- --mode manual
   # Uninstall:
   curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-macos.sh | bash -s -- --uninstall
   ```
 - **BSD** (FreeBSD, OpenBSD, NetBSD, DragonFly BSD — `chromium`, `ungoogled-chromium`, `iridium`; uses `doas` or `sudo`):
   ```sh
+  # Auto-install & auto-update via updates.xml (default):
   curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-bsd.sh | sh
+  # Or allow manual .crx install from Releases:
+  curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-bsd.sh | sh -s -- --mode manual
   # Uninstall:
   curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-bsd.sh | sh -s -- --uninstall
   ```

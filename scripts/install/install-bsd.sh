@@ -7,16 +7,19 @@ POLICY_NAME="welib-bypass.json"
 
 UNINSTALL=0
 SELECTED_BROWSER="all"
+MODE="auto-update"
 
 usage() {
   cat <<EOF
 Usage: $(basename "$0") [options]
 
 Configures Chromium-based browser managed policy on BSD systems
-(FreeBSD, OpenBSD, NetBSD, DragonFly BSD, etc.) to install and auto-update
-WeLib Bypass (.crx) from GitHub Releases.
+(FreeBSD, OpenBSD, NetBSD, DragonFly BSD, etc.) to install WeLib Bypass (.crx)
+from GitHub Releases.
 
 Options:
+  --mode <mode>      auto-update (default): auto-install & update via updates.xml
+                     manual: allow clicking/installing .crx manually from Releases
   --browser <name>   all (default), auto, chromium, ungoogled-chromium, iridium
   --uninstall        Remove the WeLib Bypass managed policy file(s)
   -h, --help         Show this help message
@@ -25,6 +28,10 @@ EOF
 
 while [ $# -gt 0 ]; do
   case "$1" in
+    --mode)
+      MODE="${2:-}"
+      shift 2
+      ;;
     --browser)
       SELECTED_BROWSER="${2:-}"
       shift 2
@@ -44,6 +51,11 @@ while [ $# -gt 0 ]; do
       ;;
   esac
 done
+
+if [ "$MODE" != "auto-update" ] && [ "$MODE" != "manual" ]; then
+  echo "Invalid --mode: $MODE (expected 'auto-update' or 'manual')" >&2
+  exit 1
+fi
 
 OS_NAME="$(uname -s 2>/dev/null || echo "unknown")"
 
@@ -135,11 +147,9 @@ for b in $targets; do
     fi
   else
     $PRIV mkdir -p "$dir"
-    $PRIV sh -c "cat > '${file}'" <<EOF
+    if [ "$MODE" = "manual" ]; then
+      $PRIV sh -c "cat > '${file}'" <<EOF
 {
-  "ExtensionInstallForcelist": [
-    "${EXT_ID};${UPDATE_URL}"
-  ],
   "ExtensionInstallAllowlist": [
     "${EXT_ID}"
   ],
@@ -150,8 +160,17 @@ for b in $targets; do
   ]
 }
 EOF
+    else
+      $PRIV sh -c "cat > '${file}'" <<EOF
+{
+  "ExtensionInstallForcelist": [
+    "${EXT_ID};${UPDATE_URL}"
+  ]
+}
+EOF
+    fi
     $PRIV chmod 644 "$file"
-    echo "Installed policy for ${b} (${OS_NAME}): ${file}"
+    echo "Installed policy (${MODE}) for ${b} (${OS_NAME}): ${file}"
   fi
 done
 
