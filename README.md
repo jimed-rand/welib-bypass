@@ -4,181 +4,169 @@
 
 # WeLib Bypass
 
-Browser extension for Chromium (MV3) and Firefox (MV3 & MV2) with a popup & options UI and automated rolling `.crx` / `.zip` / `.xpi` releases. Maintained by `jimed-rand`.
+A browser extension for Chromium and Firefox that grabs book files from WeLib read mode and gets around the 5 books per hour limit.
 
-## What it does
+## Supported formats & hosts
 
-Monitors WeLib pages and intercepts requests from read mode, downloading files automatically and bypassing the 5 books per hour limit.
+**Formats** (you can toggle each one in Options):
+PDF, EPUB, MOBI, DJVU, AZW3, FB2, MP3, TXT, CBR, CBZ, ZIP, RTF, DOC, M4A, OGG
 
-**Supported formats:** PDF, EPUB, MOBI, DJVU, AZW3, FB2, MP3, TXT, CBR, CBZ, ZIP, RTF, DOC, M4A, OGG (toggleable individually in Options)
-
-**Built-in mirrors & CDNs:**
-- `welib.gl` (primary; `webRequest` scoped to `/audiobooks/*`)
-- `welib.org` (`webRequest` scoped to `/audiobooks/*`)
+**Built-in hosts:**
+- `welib.gl` (primary; `webRequest` only watches `/audiobooks/*`)
+- `welib.org` (`webRequest` only watches `/audiobooks/*`)
 - `welib-premium.org`
 - `welib-public.org`
 - `x-cdn-x.com`
 - `y-cdn-y.com`
 
-## Features
+You can also add custom mirrors in the Options page.
 
-- **Popup UI:** Quick enable/disable toggle, recorded download count, clear history, and shortcut to Options.
-- **Options page:**
-  - Toggle individual file extensions
-  - Add custom mirror/CDN hostnames
-  - Configure an optional download subfolder (e.g. `WeLib/`) and `saveAs` prompt
-  - Searchable download history (up to 500 entries) with clear, export JSON, and import JSON
-- **Collision-safe deduplication:** Uses sanitized filenames with deterministic URL-path hashes for fallback names, plus a serialized storage queue with rollback on failure.
-- **Multi-browser builds:** Generated from one shared `src/` directory into Chromium MV3, Firefox MV3, and Firefox MV2 packages.
+## What's included
 
-## Installation
+- **Popup:** Pause/resume toggle, download count, clear history, and a button to open Options.
+- **Options page:** Per-format toggles, custom host list, optional download subfolder (e.g. `WeLib/`), `saveAs` toggle, and searchable history (500 entries max) with JSON export/import.
+- **Better deduplication:** Tracks sanitized filenames (with a URL-path hash fallback so generic links don't collide) and rolls back if a download fails.
+- **Multi-browser builds:** One `src/` codebase compiled to Chromium MV3, Firefox MV3, and Firefox MV2.
 
-Download the latest artifacts from the [GitHub Releases](https://github.com/jimed-rand/welib-bypass/releases/latest) page.
+## Install
+
+Grab the latest build from [GitHub Releases](https://github.com/jimed-rand/welib-bypass/releases/latest).
 
 ### Chromium (Chrome, Edge, Brave, Opera, Vivaldi)
 
-**Option A — Easy CRX policy script (auto-update via `updates.xml` or manual `.crx` click-to-install)**
+Chrome blocks drag-and-drop `.crx` files that aren't from the Chrome Web Store (`CRX_REQUIRED_PROOF_MISSING`). The installer scripts below set browser policy instead.
 
-Each script supports two mutually exclusive modes so policies never conflict:
-- **`auto-update` (default):** Sets `ExtensionInstallForcelist` pointing to `updates.xml`. Chromium installs and updates the extension automatically in the background (no need to click the `.crx`).
-- **`manual`:** Sets `ExtensionInstallAllowlist` + `ExtensionInstallSources` only. Lets you click/install the `.crx` directly from GitHub Releases and manage/remove it yourself.
+Each script asks you to pick **1** or **2**:
+1. **Auto-update (recommended):** Sets `ExtensionInstallForcelist` pointing to `updates.xml`. The browser installs and updates the extension on its own.
+2. **Manual CRX:** Sets `ExtensionInstallAllowlist` + `ExtensionInstallSources`, so you can click the `.crx` on GitHub Releases and manage/remove it yourself.
 
-- **Linux** (`chrome`, `chromium`, `brave`, `edge`, `vivaldi`):
-  ```bash
-  # Auto-install & auto-update via updates.xml (default):
-  curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-linux.sh | bash
-  # Or allow manual .crx install from Releases:
-  curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-linux.sh | bash -s -- --mode manual
-  # Uninstall:
-  curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-linux.sh | bash -s -- --uninstall
-  ```
-- **Windows** (run PowerShell as **Administrator** — `chrome`, `edge`, `brave`):
-  ```powershell
-  # Auto-install & auto-update via updates.xml (default):
-  irm https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-windows.ps1 | iex
-  # Or allow manual .crx install from Releases:
-  & ([scriptblock]::Create((irm https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-windows.ps1))) -Mode manual
-  # Uninstall:
-  & ([scriptblock]::Create((irm https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-windows.ps1))) -Uninstall
-  ```
-- **macOS** (`chrome`, `brave`, `edge`):
-  ```bash
-  # Auto-install & auto-update via updates.xml (default):
-  curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-macos.sh | bash
-  # Or allow manual .crx install from Releases:
-  curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-macos.sh | bash -s -- --mode manual
-  # Uninstall:
-  curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-macos.sh | bash -s -- --uninstall
-  ```
-- **BSD** (FreeBSD, OpenBSD, NetBSD, DragonFly BSD — `chromium`, `ungoogled-chromium`, `iridium`; uses `doas` or `sudo`):
-  ```sh
-  # Auto-install & auto-update via updates.xml (default):
-  curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-bsd.sh | sh
-  # Or allow manual .crx install from Releases:
-  curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-bsd.sh | sh -s -- --mode manual
-  # Uninstall:
-  curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-bsd.sh | sh -s -- --uninstall
-  ```
+**Linux** (Chrome, Chromium, Brave, Edge, Vivaldi):
+```bash
+curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-linux.sh | bash
+# Uninstall:
+curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-linux.sh | bash -s -- --uninstall
+```
 
-> **Tip:** Prefer inspecting scripts before running them with `sudo`/`doas`/Administrator? Download the script first from the [latest release](https://github.com/jimed-rand/welib-bypass/releases/latest) (along with `SHA256SUMS.txt`), review it, and run it locally.
+**Windows** (run PowerShell as Administrator; Chrome, Edge, Brave):
+```powershell
+irm https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-windows.ps1 | iex
+# Uninstall:
+& ([scriptblock]::Create((irm https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-windows.ps1))) -Uninstall
+```
 
-After running the script, restart your browser (or open `chrome://policy` and click **Reload policies**).
+**macOS** (Chrome, Brave, Edge):
+```bash
+curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-macos.sh | bash
+# Uninstall:
+curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-macos.sh | bash -s -- --uninstall
+```
 
-> **Note:** Drag-and-drop `.crx` installation is blocked by Chrome/Chromium with `CRX_REQUIRED_PROOF_MISSING` unless signed by the Chrome Web Store. The scripts above are the official policy-based path for self-hosted `.crx` packages.
+**BSD** (FreeBSD, OpenBSD, NetBSD, DragonFly BSD; Chromium, Ungoogled Chromium, Iridium):
+```sh
+curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-bsd.sh | sh
+# Uninstall:
+curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-bsd.sh | sh -s -- --uninstall
+```
 
-**Option B — `.zip` (Load unpacked, no system policy changes)**
-1. Download and extract `welib-bypass-chromium-<version>.zip`
-2. Open `chrome://extensions/` and enable **Developer mode**
-3. Click **Load unpacked** and select the extracted folder
+Restart your browser afterward, or open `chrome://policy` and click **Reload policies**.
 
-### Firefox & Firefox-based browsers (AMO-signed `.xpi` or `policies.json` auto-update)
+If you don't want to pipe scripts into a shell, download them from the [latest release](https://github.com/jimed-rand/welib-bypass/releases/latest) along with `SHA256SUMS.txt`, read through them, and run them locally. You can also pass `--mode auto-update` / `--mode manual` (or `-Mode` on Windows) to skip the prompt.
 
-**Option A — Manual `.xpi` install from Releases (permanent on standard Firefox!)**
-1. Download `welib-bypass-firefox-mv3-<version>.xpi` (Firefox 109+) or `welib-bypass-firefox-mv2-<version>.xpi` (Firefox 91+) from the [latest release](https://github.com/jimed-rand/welib-bypass/releases/latest)
-2. Click the downloaded `.xpi` (or open it in Firefox / drag it onto `about:addons`) and click **Add**
+**No-policy option (`.zip`):**
+1. Download and unzip `welib-bypass-chromium-<tag>.zip`.
+2. Open `chrome://extensions/` and turn on **Developer mode**.
+3. Click **Load unpacked** and pick the extracted folder.
 
-Because CI signs both `.xpi` packages as **unlisted** via Mozilla AMO, they install **permanently** on **standard Release Firefox** as well as ESR, Developer Edition, Nightly, LibreWolf, Waterfox, Floorp, and Zen Browser — no temporary loading required.
+### Firefox (and forks)
 
-**Option B — Easy Firefox policy script (auto-installs & updates via `policies.json`)**
+**Manual `.xpi` install:**
+1. Download `welib-bypass-firefox-mv3-<tag>.xpi` (Firefox 109+) or `welib-bypass-firefox-mv2-<tag>.xpi` (Firefox 91+) from [Releases](https://github.com/jimed-rand/welib-bypass/releases/latest).
+2. Open the `.xpi` in Firefox (or drag it onto `about:addons`) and click **Add**.
 
-Prompts with a **1 / 2** choice between **MV3** (Firefox 109+) and **MV2** (Firefox 91+), and safely merges with any existing `policies.json`:
+CI signs both `.xpi` files as unlisted add-ons through Mozilla AMO, so they install permanently on regular Firefox as well as ESR, Developer Edition, Nightly, LibreWolf, Waterfox, Floorp, and Zen.
 
-- **Linux / macOS / BSD** (uses `doas` or `sudo`):
-  ```sh
-  curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-firefox.sh | sh
-  # Uninstall:
-  curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-firefox.sh | sh -s -- --uninstall
-  ```
-- **Windows** (run PowerShell as **Administrator**):
-  ```powershell
-  irm https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-firefox.ps1 | iex
-  # Uninstall:
-  & ([scriptblock]::Create((irm https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-firefox.ps1))) -Uninstall
-  ```
+**Auto-install script (`policies.json`):**
+Asks you to pick **1** (MV3) or **2** (MV2) and merges into any existing `policies.json`.
 
-After running the script, restart Firefox (check `about:policies` to verify).
+Linux / macOS / BSD:
+```sh
+curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-firefox.sh | sh
+# Uninstall:
+curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-firefox.sh | sh -s -- --uninstall
+```
 
-## Versioning (Rolling Releases)
+Windows (Administrator PowerShell):
+```powershell
+irm https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-firefox.ps1 | iex
+# Uninstall:
+& ([scriptblock]::Create((irm https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-firefox.ps1))) -Uninstall
+```
 
-Each push to `main` builds a rolling release:
-- **Release tag & `version_name`:** `yymmdd-<6hex>` (e.g., `261219-b7e52a`)
-- **Manifest `version`:** `YYYY.MM.DD.<daily_rev>` (numeric format required by Chrome & Firefox)
+Restart Firefox after running it. You can verify in `about:policies`.
 
-Release assets include:
-- `welib-bypass-chromium-<tag>.crx` (signed CRX3)
+## Releases & versioning
+
+Every push to `main` cuts a rolling release (plus updates `latest`):
+- Release tag and Chromium `version_name`: `yymmdd-<6hex>` (e.g. `261219-b7e52a`)
+- Manifest `version`: `YYYY.MM.DD.<daily_rev>` (numeric format required by Chrome and Firefox)
+
+Assets attached to each release:
+- `welib-bypass-chromium-<tag>.crx` (CRX3)
 - `welib-bypass-chromium-<tag>.zip` (unpacked Chromium build)
-- `welib-bypass-firefox-mv3-<tag>.xpi` (unsigned)
-- `welib-bypass-firefox-mv2-<tag>.xpi` (unsigned)
-- `updates.xml` (self-hosted Chromium update manifest)
+- `welib-bypass-firefox-mv3-<tag>.xpi` & `welib-bypass-firefox-mv3-latest.xpi`
+- `welib-bypass-firefox-mv2-<tag>.xpi` & `welib-bypass-firefox-mv2-latest.xpi`
+- `updates.xml`
+- `install-linux.sh`, `install-windows.ps1`, `install-macos.sh`, `install-bsd.sh`
+- `install-firefox.sh`, `install-firefox.ps1`
 - `SHA256SUMS.txt`
 
-## Development & Local Build
+## Building locally
 
-Requires **Node.js** and `zip` (no `npm install` needed — zero external dependencies).
+You only need **Node.js** and `zip` (no `npm install`, no external dependencies).
 
 ```bash
-# Run unit tests, syntax checks, manifest validation, build, and CRX3 verification
+# Run tests, syntax checks, manifest validation, build, and CRX3 check
 node tests/validate.mjs
 
-# Build all targets & archives into dist/
+# Build all targets into dist/
 node scripts/build.mjs
 
-# Generate a signing key once (NEVER commit *.pem!)
+# Generate a signing key once (do not commit *.pem)
 openssl genrsa -out key.pem 2048
 
 # Pack a signed CRX3 locally
 node scripts/pack-crx.mjs --key key.pem --updates-xml dist/updates.xml
 ```
 
-### GitHub Actions Signing Setup
+### CI signing secrets
 
-To keep a **stable Chromium extension ID** across releases:
-1. Generate an RSA private key locally: `openssl genrsa -out key.pem 2048`
-2. Add the entire contents of `key.pem` as a repository secret named `CRX_PRIVATE_KEY`
-3. Keep a safe offline backup of `key.pem` (and never commit it to git — `*.pem` is in `.gitignore`)
+Add these under **Settings → Secrets and variables → Actions**:
+- `CRX_PRIVATE_KEY`: full contents of `key.pem` (keeps your Chromium Extension ID stable). Back up `key.pem` offline and never commit it.
+- `AMO_JWT_ISSUER` & `AMO_JWT_SECRET`: from the [Mozilla Add-ons Developer Hub](https://addons.mozilla.org/developers/addon/api/key/) for unlisted `.xpi` signing. If missing, releases fall back to unsigned `.xpi` files.
 
-## Project Structure
+## Layout
 
 ```text
 welib-bypass/
 ├── src/
-│   ├── shared.js           # Constants, URL/filename helpers, browser API shim
-│   ├── background.js       # Download & webRequest manager
-│   ├── content.js          # DOM/URL detector & MutationObserver
-│   ├── popup.html / .js    # Toolbar popup UI
-│   ├── options.html / .js  # Options & history manager UI
-│   ├── styles.css          # Shared light/dark styles
+│   ├── shared.js           # Constants, URL/filename helpers, API shim
+│   ├── background.js       # Downloads & webRequest listener
+│   ├── content.js          # Page/DOM link detector
+│   ├── popup.html / .js    # Toolbar popup
+│   ├── options.html / .js  # Settings & history page
+│   ├── styles.css          # Shared styles
 │   └── icons/              # Extension icons
 ├── scripts/
-│   ├── version.mjs         # Rolling & numeric version generator
+│   ├── version.mjs         # Version string generator
 │   ├── build.mjs           # Builds Chromium MV3, Firefox MV3 & MV2
-│   └── pack-crx.mjs        # Pure Node.js CRX3 signer & updates.xml generator
+│   ├── pack-crx.mjs        # Pure Node.js CRX3 signer & updates.xml generator
+│   └── install/            # Policy installer scripts (Linux, Windows, macOS, BSD, Firefox)
 ├── tests/
-│   └── validate.mjs        # Unit tests, syntax checks, build & CRX3 verification
+│   └── validate.mjs        # Unit tests, syntax checks, build & CRX3 check
 └── .github/workflows/
-    └── release.yml         # Automated rolling GitHub Releases workflow
+    └── release.yml         # Rolling release workflow
 ```
 
 ## License
 
-Licensed under the [GNU General Public License v2.0 or later](LICENSE) (`GPL-2.0-or-later`).
+[GNU GPL v2.0 or later](LICENSE) (`GPL-2.0-or-later`).
