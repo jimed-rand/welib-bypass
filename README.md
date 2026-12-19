@@ -43,31 +43,30 @@ This configures the browser's `ExtensionInstallForcelist` managed policy pointin
 
 - **Linux** (`chrome`, `chromium`, `brave`, `edge`, `vivaldi`):
   ```bash
-  curl -fsSLO https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-linux.sh
-  chmod +x install-linux.sh
-  ./install-linux.sh
-  # Uninstall: ./install-linux.sh --uninstall
+  curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-linux.sh | bash
+  # Uninstall:
+  curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-linux.sh | bash -s -- --uninstall
   ```
 - **Windows** (run PowerShell as **Administrator** — `chrome`, `edge`, `brave`):
   ```powershell
-  Invoke-WebRequest -Uri https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-windows.ps1 -OutFile install-windows.ps1
-  .\install-windows.ps1
-  # Uninstall: .\install-windows.ps1 -Uninstall
+  irm https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-windows.ps1 | iex
+  # Uninstall:
+  & ([scriptblock]::Create((irm https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-windows.ps1))) -Uninstall
   ```
 - **macOS** (`chrome`, `brave`, `edge`):
   ```bash
-  curl -fsSLO https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-macos.sh
-  chmod +x install-macos.sh
-  ./install-macos.sh
-  # Uninstall: ./install-macos.sh --uninstall
+  curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-macos.sh | bash
+  # Uninstall:
+  curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-macos.sh | bash -s -- --uninstall
   ```
 - **BSD** (FreeBSD, OpenBSD, NetBSD, DragonFly BSD — `chromium`, `ungoogled-chromium`, `iridium`; uses `doas` or `sudo`):
   ```sh
-  curl -fsSLO https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-bsd.sh
-  chmod +x install-bsd.sh
-  ./install-bsd.sh
-  # Uninstall: ./install-bsd.sh --uninstall
+  curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-bsd.sh | sh
+  # Uninstall:
+  curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-bsd.sh | sh -s -- --uninstall
   ```
+
+> **Tip:** Prefer inspecting scripts before running them with `sudo`/`doas`/Administrator? Download the script first from the [latest release](https://github.com/jimed-rand/welib-bypass/releases/latest) (along with `SHA256SUMS.txt`), review it, and run it locally.
 
 After running the script, restart your browser (or open `chrome://policy` and click **Reload policies**).
 
