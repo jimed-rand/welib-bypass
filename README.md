@@ -37,17 +37,17 @@ Download the latest artifacts from the [GitHub Releases](https://github.com/jime
 
 ### Chromium (Chrome, Edge, Brave, Opera, Vivaldi)
 
-**Option A — `.crx` (easy install)**
+**Option A — `.zip` (Recommended — works in every Chromium browser)**
+1. Download and extract `welib-bypass-chromium-<version>.zip`
+2. Open `chrome://extensions/` and enable **Developer mode**
+3. Click **Load unpacked** and select the extracted folder
+
+**Option B — `.crx` (self-hosted / enterprise / permissive builds)**
 1. Download `welib-bypass-chromium-<version>.crx`
 2. Open `chrome://extensions/` and enable **Developer mode**
 3. Drag and drop the `.crx` file onto the extensions page
 
-> **Note:** On Windows/macOS, standard Google Chrome may block off-store `.crx` files unless installed via Developer Mode unpacked loading or enterprise policy. Brave, Edge, and other Chromium forks are more permissive.
-
-**Option B — `.zip` (Load unpacked, works everywhere)**
-1. Download and extract `welib-bypass-chromium-<version>.zip`
-2. Open `chrome://extensions/` and enable **Developer mode**
-3. Click **Load unpacked** and select the extracted folder
+> **Why Chrome shows `CRX_REQUIRED_PROOF_MISSING`:** Our `.crx` is a valid signed CRX3 package, but modern Chrome/Chromium rejects drag-and-drop `.crx` files that are not signed by the **Chrome Web Store** publisher key. That restriction cannot be bypassed inside the `.crx` file itself. Use **Option A (`.zip` → Load unpacked)**, rename `.crx` to `.zip` and load unpacked, or deploy via enterprise policy (`ExtensionInstallForcelist` + `updates.xml`).
 
 ### Firefox (unsigned `.xpi`)
 

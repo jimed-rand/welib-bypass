@@ -47,7 +47,7 @@ function createManifest(target, versionInfo) {
   };
 
   if (target === "chromium-mv3") {
-    return {
+    const manifest = {
       manifest_version: 3,
       ...base,
       version_name: versionInfo.rollingTag,
@@ -66,6 +66,10 @@ function createManifest(target, versionInfo) {
         open_in_tab: true
       }
     };
+    if (process.env.CRX_PUBLIC_KEY) {
+      manifest.key = process.env.CRX_PUBLIC_KEY.trim();
+    }
+    return manifest;
   }
 
   if (target === "firefox-mv3") {

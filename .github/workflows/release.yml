@@ -24,6 +24,21 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Prepare signing key & derive public key
+        env:
+          CRX_PRIVATE_KEY: ${{ secrets.CRX_PRIVATE_KEY }}
+        run: |
+          KEY_PATH="$RUNNER_TEMP/crx-key.pem"
+          if [ -n "$CRX_PRIVATE_KEY" ]; then
+            printf '%s\n' "$CRX_PRIVATE_KEY" > "$KEY_PATH"
+          else
+            echo "::warning::CRX_PRIVATE_KEY secret is not set; generating an ephemeral key (extension ID will change each release)."
+            openssl genrsa -out "$KEY_PATH" 2048
+          fi
+          PUB_B64=$(KEY_PATH="$KEY_PATH" node -e "const fs = require('node:fs'); const { createPublicKey } = require('node:crypto'); console.log(createPublicKey(fs.readFileSync(process.env.KEY_PATH)).export({ type: 'spki', format: 'der' }).toString('base64'));")
+          # Pass via env for build & pack steps
+          echo "CRX_PUBLIC_KEY=$PUB_B64" >> "$GITHUB_ENV"
+
       - name: Run validation & tests
         run: node tests/validate.mjs
 
@@ -36,18 +51,10 @@ jobs:
           echo "numeric_version=$VER" >> "$GITHUB_OUTPUT"
 
       - name: Pack signed CRX3 & generate updates.xml
-        env:
-          CRX_PRIVATE_KEY: ${{ secrets.CRX_PRIVATE_KEY }}
         run: |
           TAG="${{ steps.meta.outputs.rolling_tag }}"
           VER="${{ steps.meta.outputs.numeric_version }}"
           KEY_PATH="$RUNNER_TEMP/crx-key.pem"
-          if [ -n "$CRX_PRIVATE_KEY" ]; then
-            printf '%s\n' "$CRX_PRIVATE_KEY" > "$KEY_PATH"
-          else
-            echo "::warning::CRX_PRIVATE_KEY secret is not set; generating an ephemeral key (extension ID will change each release)."
-            openssl genrsa -out "$KEY_PATH" 2048
-          fi
           node scripts/pack-crx.mjs \
             --zip "dist/welib-bypass-chromium-${TAG}.zip" \
             --key "$KEY_PATH" \
