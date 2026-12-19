@@ -1,13 +1,33 @@
 [CmdletBinding()]
 param(
-    [ValidateSet("auto-update", "manual")]
-    [string]$Mode = "auto-update",
+    [ValidateSet("", "auto-update", "manual")]
+    [string]$Mode = "",
     [ValidateSet("all", "auto", "chrome", "edge", "brave")]
     [string]$Browser = "all",
     [switch]$Uninstall
 )
 
 $ErrorActionPreference = "Stop"
+
+if (-not $Uninstall -and [string]::IsNullOrWhiteSpace($Mode)) {
+    if ([Environment]::UserInteractive) {
+        Write-Host "Choose installation mode for WeLib Bypass:"
+        Write-Host "  1) Auto-update (recommended) - installs & updates automatically via updates.xml"
+        Write-Host "  2) Manual CRX                - lets you click/install .crx from GitHub Releases"
+        $choice = Read-Host "Enter 1 or 2 [1]"
+        if ([string]::IsNullOrWhiteSpace($choice)) { $choice = "1" }
+        switch ($choice.Trim().ToLowerInvariant()) {
+            { $_ -in @("1", "auto", "auto-update") } { $Mode = "auto-update" }
+            { $_ -in @("2", "manual") }              { $Mode = "manual" }
+            default {
+                Write-Error "Invalid choice: $choice (expected 1 or 2)"
+                exit 1
+            }
+        }
+    } else {
+        $Mode = "auto-update"
+    }
+}
 
 $ExtId = "acdoapgnadkdcmeeicfpmlmcgabmlpmn"
 $UpdateUrl = "https://github.com/jimed-rand/welib-bypass/releases/download/latest/updates.xml"

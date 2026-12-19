@@ -7,7 +7,7 @@ POLICY_NAME="welib-bypass.json"
 
 UNINSTALL=0
 SELECTED_BROWSER="all"
-MODE="auto-update"
+MODE=""
 
 usage() {
   cat <<EOF
@@ -18,8 +18,9 @@ Configures Chromium-based browser managed policy on BSD systems
 from GitHub Releases.
 
 Options:
-  --mode <mode>      auto-update (default): auto-install & update via updates.xml
+  --mode <mode>      auto-update: auto-install & update via updates.xml
                      manual: allow clicking/installing .crx manually from Releases
+                     (prompts interactively with 1/2 choice if omitted)
   --browser <name>   all (default), auto, chromium, ungoogled-chromium, iridium
   --uninstall        Remove the WeLib Bypass managed policy file(s)
   -h, --help         Show this help message
@@ -52,7 +53,27 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-if [ "$MODE" != "auto-update" ] && [ "$MODE" != "manual" ]; then
+if [ "$UNINSTALL" -eq 0 ] && [ -z "$MODE" ]; then
+  if [ -r /dev/tty ]; then
+    echo "Choose installation mode for WeLib Bypass:"
+    echo "  1) Auto-update (recommended) - installs & updates automatically via updates.xml"
+    echo "  2) Manual CRX                - lets you click/install .crx from GitHub Releases"
+    printf "Enter 1 or 2 [1]: "
+    read -r choice </dev/tty || choice="1"
+    case "${choice:-1}" in
+      1|auto|auto-update) MODE="auto-update" ;;
+      2|manual)           MODE="manual" ;;
+      *)
+        echo "Invalid choice: $choice (expected 1 or 2)" >&2
+        exit 1
+        ;;
+    esac
+  else
+    MODE="auto-update"
+  fi
+fi
+
+if [ "$UNINSTALL" -eq 0 ] && [ "$MODE" != "auto-update" ] && [ "$MODE" != "manual" ]; then
   echo "Invalid --mode: $MODE (expected 'auto-update' or 'manual')" >&2
   exit 1
 fi
