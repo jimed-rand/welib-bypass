@@ -116,3 +116,7 @@ welib-bypass/
 └── .github/workflows/
     └── release.yml         # Automated rolling GitHub Releases workflow
 ```
+
+## License
+
+Licensed under the [GNU General Public License v2.0 or later](LICENSE) (`GPL-2.0-or-later`).

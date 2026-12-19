@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "description": "Multi-browser WeLib Bypass extension with popup/options UI and automated CRX3 rolling releases.",
+  "license": "GPL-2.0-or-later",
   "scripts": {
     "build": "node scripts/build.mjs",
     "pack:crx": "node scripts/pack-crx.mjs",
