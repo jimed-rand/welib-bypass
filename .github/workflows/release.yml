@@ -12,6 +12,7 @@ permissions:
 jobs:
   build-and-release:
     runs-on: ubuntu-latest
+    timeout-minutes: 70
 
     steps:
       - name: Checkout repository
@@ -86,7 +87,7 @@ jobs:
               --channel=unlisted \
               --api-key "$AMO_JWT_ISSUER" \
               --api-secret "$AMO_JWT_SECRET" \
-              --timeout 1500000; then
+              --timeout 3600000; then
               SIGNED=$(find "$out_dir" -maxdepth 1 -name '*.xpi' | head -n 1)
               if [ -n "$SIGNED" ] && [ -f "$SIGNED" ] && unzip -l "$SIGNED" | grep -q 'META-INF/'; then
                 cp "$SIGNED" "$out_xpi"
