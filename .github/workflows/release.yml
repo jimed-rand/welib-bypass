@@ -69,6 +69,7 @@ jobs:
           cp scripts/install/install-linux.sh dist/
           cp scripts/install/install-windows.ps1 dist/
           cp scripts/install/install-macos.sh dist/
+          cp scripts/install/install-bsd.sh dist/
           cd dist
           sha256sum \
             "welib-bypass-chromium-${{ steps.meta.outputs.rolling_tag }}.crx" \
@@ -78,7 +79,8 @@ jobs:
             updates.xml \
             install-linux.sh \
             install-windows.ps1 \
-            install-macos.sh > SHA256SUMS.txt
+            install-macos.sh \
+            install-bsd.sh > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Publish dated rolling release
@@ -97,6 +99,7 @@ jobs:
             "dist/install-linux.sh" \
             "dist/install-windows.ps1" \
             "dist/install-macos.sh" \
+            "dist/install-bsd.sh" \
             "dist/SHA256SUMS.txt" \
             --title "WeLib Bypass ${TAG}" \
             --notes "Rolling build \`${TAG}\` (manifest version \`${VER}\`)." \
@@ -120,6 +123,7 @@ jobs:
             "dist/install-linux.sh" \
             "dist/install-windows.ps1" \
             "dist/install-macos.sh" \
+            "dist/install-bsd.sh" \
             "dist/SHA256SUMS.txt" \
             --title "WeLib Bypass (latest: ${TAG})" \
             --notes "Latest rolling build \`${TAG}\` (manifest version \`${VER}\`)." \

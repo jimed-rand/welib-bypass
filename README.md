@@ -61,6 +61,13 @@ This configures the browser's `ExtensionInstallForcelist` managed policy pointin
   ./install-macos.sh
   # Uninstall: ./install-macos.sh --uninstall
   ```
+- **BSD** (FreeBSD, OpenBSD, NetBSD, DragonFly BSD — `chromium`, `ungoogled-chromium`, `iridium`; uses `doas` or `sudo`):
+  ```sh
+  curl -fsSLO https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-bsd.sh
+  chmod +x install-bsd.sh
+  ./install-bsd.sh
+  # Uninstall: ./install-bsd.sh --uninstall
+  ```
 
 After running the script, restart your browser (or open `chrome://policy` and click **Reload policies**).
 
