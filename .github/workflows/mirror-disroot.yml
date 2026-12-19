@@ -1,0 +1,36 @@
+name: Mirror to Disroot Git
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "*"
+  workflow_dispatch:
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Mirror to Disroot Git
+        env:
+          DISROOT_USERNAME: ${{ vars.DISROOT_USERNAME || 'jimedrand' }}
+          DISROOT_TOKEN: ${{ secrets.DISROOT_TOKEN }}
+          DISROOT_REPO: ${{ vars.DISROOT_REPO || 'jimedrand/welib-bypass' }}
+        run: |
+          if [ -z "$DISROOT_TOKEN" ]; then
+            echo "::warning::DISROOT_TOKEN secret is not set; skipping Disroot Git mirror."
+            exit 0
+          fi
+
+          # Pass credentials via Authorization header so the token never appears in git config or remote URLs
+          AUTH_HEADER=$(printf '%s:%s' "$DISROOT_USERNAME" "$DISROOT_TOKEN" | base64 -w0)
+          git -c "http.https://git.disroot.org/.extraheader=AUTHORIZATION: basic ${AUTH_HEADER}" \
+            push "https://git.disroot.org/${DISROOT_REPO}.git" \
+            "refs/heads/main:refs/heads/main" \
+            --tags
