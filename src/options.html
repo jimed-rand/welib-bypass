@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WeLib Bypass — Options</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="options-body">
+  <div class="header">
+    <img src="icons/icon48.png" alt="WeLib Bypass">
+    <h1>WeLib Bypass Options</h1>
+    <span class="version" id="version"></span>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <h2>Extension Enabled</h2>
+        <p class="muted">When paused, detected book links will not be auto-downloaded.</p>
+      </div>
+      <label class="switch" aria-label="Enable extension">
+        <input type="checkbox" id="enabled-toggle" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <h2>File Extensions</h2>
+        <p class="muted">Choose which file types are automatically downloaded.</p>
+      </div>
+      <div class="actions">
+        <button id="ext-all" type="button">Select all</button>
+        <button id="ext-none" type="button">None</button>
+      </div>
+    </div>
+    <div class="ext-grid" id="ext-grid"></div>
+  </div>
+
+  <div class="card">
+    <h2>Domains &amp; Mirrors</h2>
+    <p class="muted">Built-in hosts (always included):</p>
+    <div class="pill-list" id="builtin-hosts"></div>
+    <p class="muted" style="margin-top: 12px;">Custom hosts (one per line, e.g. <code>mirror.example.org</code>):</p>
+    <textarea id="custom-hosts" placeholder="mirror.example.org"></textarea>
+    <p class="muted">Note: Custom hosts apply to content-script detection on pages matching host permissions.</p>
+  </div>
+
+  <div class="card">
+    <h2>Download Settings</h2>
+    <div style="margin-bottom: 12px;">
+      <label for="subfolder"><strong>Download subfolder</strong></label>
+      <p class="muted">Optional folder inside your Downloads directory (e.g. <code>WeLib</code>).</p>
+      <input type="text" id="subfolder" placeholder="WeLib" style="margin-top: 6px;">
+    </div>
+    <div class="row">
+      <div>
+        <strong>Ask where to save each file (saveAs)</strong>
+        <p class="muted">Opens the browser Save dialog for every detected file.</p>
+      </div>
+      <label class="switch" aria-label="Prompt saveAs dialog">
+        <input type="checkbox" id="save-as-toggle">
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <h2>Settings</h2>
+      </div>
+      <div class="actions">
+        <span class="status-msg" id="save-status"></span>
+        <button id="save-settings" class="primary" type="button">Save settings</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <h2>Download History (<span id="history-count">0</span> / <span id="history-max">500</span>)</h2>
+        <p class="muted">Filenames are deduplicated so token changes do not trigger re-downloads.</p>
+      </div>
+      <div class="actions">
+        <button id="export-history" type="button">Export JSON</button>
+        <button id="import-history" type="button">Import JSON</button>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+        <button id="clear-history" class="danger" type="button">Clear</button>
+      </div>
+    </div>
+    <input type="text" id="history-filter" placeholder="Filter history..." style="margin-top: 10px;">
+    <ul class="history-list" id="history-list"></ul>
+  </div>
+
+  <script src="shared.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

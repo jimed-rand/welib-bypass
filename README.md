@@ -4,37 +4,115 @@
 
 # WeLib Bypass
 
+An independent soft-fork of WeLib Bypass maintained by `jimed-rand`, with shared multi-browser builds (Chromium MV3, Firefox MV3 & MV2), a popup & options UI, and automated rolling `.crx` / `.zip` / `.xpi` releases.
+
 ## What it does
 
-Monitors WeLib pages and intercepts requests from read mode, downloading the files and bypassing the 5 books per hour limit.
+Monitors WeLib pages and intercepts requests from read mode, downloading files automatically and bypassing the 5 books per hour limit.
 
-**Supported formats:** PDF, EPUB, MOBI, DJVU, AZW3, FB2
+**Supported formats:** PDF, EPUB, MOBI, DJVU, AZW3, FB2, MP3, TXT, CBR, CBZ, ZIP, RTF, DOC, M4A, OGG (toggleable individually in Options)
 
-**Supported mirrors:**
-- welib.org
+**Built-in mirrors & CDNs:**
+- `welib.gl` (primary; `webRequest` scoped to `/audiobooks/*`)
+- `welib.org` (`webRequest` scoped to `/audiobooks/*`)
+- `welib-premium.org`
+- `welib-public.org`
+- `x-cdn-x.com`
+- `y-cdn-y.com`
+
+## Features
+
+- **Popup UI:** Quick enable/disable toggle, recorded download count, clear history, and shortcut to Options.
+- **Options page:**
+  - Toggle individual file extensions
+  - Add custom mirror/CDN hostnames
+  - Configure an optional download subfolder (e.g. `WeLib/`) and `saveAs` prompt
+  - Searchable download history (up to 500 entries) with clear, export JSON, and import JSON
+- **Collision-safe deduplication:** Uses sanitized filenames with deterministic URL-path hashes for fallback names, plus a serialized storage queue with rollback on failure.
+- **Multi-browser builds:** Generated from one shared `src/` directory into Chromium MV3, Firefox MV3, and Firefox MV2 packages.
 
 ## Installation
 
-1. Open Chrome and go to `chrome://extensions/`
-2. Enable **Developer mode** (toggle in the top-right corner)
-3. Click **Load unpacked**
-4. Select the `welib-bypass` folder
+Download the latest artifacts from the [GitHub Releases](https://github.com/jimed-rand/welib-bypass/releases/latest) page.
 
-## How to use
+### Chromium (Chrome, Edge, Brave, Opera, Vivaldi)
 
-1. Open any book page on WeLib in read mode
-2. The extension automatically detects the available files and the download begins
+**Option A — `.crx` (easy install)**
+1. Download `welib-bypass-chromium-<version>.crx`
+2. Open `chrome://extensions/` and enable **Developer mode**
+3. Drag and drop the `.crx` file onto the extensions page
 
-## Project structure
+> **Note:** On Windows/macOS, standard Google Chrome may block off-store `.crx` files unless installed via Developer Mode unpacked loading or enterprise policy. Brave, Edge, and other Chromium forks are more permissive.
 
+**Option B — `.zip` (Load unpacked, works everywhere)**
+1. Download and extract `welib-bypass-chromium-<version>.zip`
+2. Open `chrome://extensions/` and enable **Developer mode**
+3. Click **Load unpacked** and select the extracted folder
+
+### Firefox (unsigned `.xpi`)
+
+1. Download `welib-bypass-firefox-mv3-<version>.xpi` (Firefox 109+) or `welib-bypass-firefox-mv2-<version>.xpi` (Firefox 91+)
+2. Install via **Firefox Developer Edition / Nightly / LibreWolf / Waterfox** (with `xpinstall.signatures.required` disabled), or load temporarily via `about:debugging` → **This Firefox** → **Load Temporary Add-on...**
+
+> **Note:** Standard release Firefox requires Mozilla AMO signing for permanent installation.
+
+## Versioning (Rolling Releases)
+
+Each push to `main` builds a rolling release:
+- **Release tag & `version_name`:** `yymmdd-<6hex>` (e.g., `261219-b7e52a`)
+- **Manifest `version`:** `YYYY.MM.DD.<daily_rev>` (numeric format required by Chrome & Firefox)
+
+Release assets include:
+- `welib-bypass-chromium-<tag>.crx` (signed CRX3)
+- `welib-bypass-chromium-<tag>.zip` (unpacked Chromium build)
+- `welib-bypass-firefox-mv3-<tag>.xpi` (unsigned)
+- `welib-bypass-firefox-mv2-<tag>.xpi` (unsigned)
+- `updates.xml` (self-hosted Chromium update manifest)
+- `SHA256SUMS.txt`
+
+## Development & Local Build
+
+Requires **Node.js** and `zip` (no `npm install` needed — zero external dependencies).
+
+```bash
+# Run unit tests, syntax checks, manifest validation, build, and CRX3 verification
+node tests/validate.mjs
+
+# Build all targets & archives into dist/
+node scripts/build.mjs
+
+# Generate a signing key once (NEVER commit *.pem!)
+openssl genrsa -out key.pem 2048
+
+# Pack a signed CRX3 locally
+node scripts/pack-crx.mjs --key key.pem --updates-xml dist/updates.xml
 ```
-welib-downloader/
-├── manifest.json    # Extension configuration
-├── background.js    # Manages downloads
-├── content.js       # Detects files on pages
-└── icons/           # Extension icons
+
+### GitHub Actions Signing Setup
+
+To keep a **stable Chromium extension ID** across releases:
+1. Generate an RSA private key locally: `openssl genrsa -out key.pem 2048`
+2. Add the entire contents of `key.pem` as a repository secret named `CRX_PRIVATE_KEY`
+3. Keep a safe offline backup of `key.pem` (and never commit it to git — `*.pem` is in `.gitignore`)
+
+## Project Structure
+
+```text
+welib-bypass/
+├── src/
+│   ├── shared.js           # Constants, URL/filename helpers, browser API shim
+│   ├── background.js       # Download & webRequest manager
+│   ├── content.js          # DOM/URL detector & MutationObserver
+│   ├── popup.html / .js    # Toolbar popup UI
+│   ├── options.html / .js  # Options & history manager UI
+│   ├── styles.css          # Shared light/dark styles
+│   └── icons/              # Extension icons
+├── scripts/
+│   ├── version.mjs         # Rolling & numeric version generator
+│   ├── build.mjs           # Builds Chromium MV3, Firefox MV3 & MV2
+│   └── pack-crx.mjs        # Pure Node.js CRX3 signer & updates.xml generator
+├── tests/
+│   └── validate.mjs        # Unit tests, syntax checks, build & CRX3 verification
+└── .github/workflows/
+    └── release.yml         # Automated rolling GitHub Releases workflow
 ```
-
-## Requirements
-
-> **Note:** this extension **only works on Chromium-based browsers** (Google Chrome, Microsoft Edge, Brave, Opera, Vivaldi, etc.). Firefox and Safari are not supported.

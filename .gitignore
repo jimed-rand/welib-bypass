@@ -1,0 +1,16 @@
+# Build outputs
+dist/
+*.crx
+*.xpi
+*.zip
+updates.xml
+SHA256SUMS.txt
+
+# Signing keys - NEVER commit private keys
+*.pem
+*.key
+
+# Node / OS
+node_modules/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WeLib Bypass</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="popup-body">
+  <div class="header">
+    <img src="icons/icon48.png" alt="WeLib Bypass">
+    <h1>WeLib Bypass</h1>
+    <span class="version" id="version"></span>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <strong id="status-label">Enabled</strong>
+        <p class="muted">Auto-download detected files</p>
+      </div>
+      <label class="switch" aria-label="Toggle extension">
+        <input type="checkbox" id="enabled-toggle" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <span>Recorded downloads</span>
+      <span class="stat-value" id="history-count">0</span>
+    </div>
+    <div class="row">
+      <button id="clear-history" class="danger full" type="button">Clear history</button>
+      <button id="open-options" class="primary full" type="button">Options</button>
+    </div>
+  </div>
+
+  <div class="status-msg" id="status-msg"></div>
+
+  <script src="shared.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

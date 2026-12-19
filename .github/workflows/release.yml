@@ -1,0 +1,107 @@
+name: Rolling Release
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run validation & tests
+        run: node tests/validate.mjs
+
+      - name: Read build metadata
+        id: meta
+        run: |
+          TAG=$(node -e "const m = require('./dist/build-meta.json'); console.log(m.rollingTag)")
+          VER=$(node -e "const m = require('./dist/build-meta.json'); console.log(m.numericVersion)")
+          echo "rolling_tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "numeric_version=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Pack signed CRX3 & generate updates.xml
+        env:
+          CRX_PRIVATE_KEY: ${{ secrets.CRX_PRIVATE_KEY }}
+        run: |
+          TAG="${{ steps.meta.outputs.rolling_tag }}"
+          VER="${{ steps.meta.outputs.numeric_version }}"
+          KEY_PATH="$RUNNER_TEMP/crx-key.pem"
+          if [ -n "$CRX_PRIVATE_KEY" ]; then
+            printf '%s\n' "$CRX_PRIVATE_KEY" > "$KEY_PATH"
+          else
+            echo "::warning::CRX_PRIVATE_KEY secret is not set; generating an ephemeral key (extension ID will change each release)."
+            openssl genrsa -out "$KEY_PATH" 2048
+          fi
+          node scripts/pack-crx.mjs \
+            --zip "dist/welib-bypass-chromium-${TAG}.zip" \
+            --key "$KEY_PATH" \
+            --out "dist/welib-bypass-chromium-${TAG}.crx" \
+            --updates-xml "dist/updates.xml" \
+            --version "$VER" \
+            --codebase-url "https://github.com/${{ github.repository }}/releases/download/latest/welib-bypass-chromium-${TAG}.crx"
+          rm -f "$KEY_PATH"
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd dist
+          sha256sum \
+            "welib-bypass-chromium-${{ steps.meta.outputs.rolling_tag }}.crx" \
+            "welib-bypass-chromium-${{ steps.meta.outputs.rolling_tag }}.zip" \
+            "welib-bypass-firefox-mv3-${{ steps.meta.outputs.rolling_tag }}.xpi" \
+            "welib-bypass-firefox-mv2-${{ steps.meta.outputs.rolling_tag }}.xpi" \
+            updates.xml > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish dated rolling release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.meta.outputs.rolling_tag }}"
+          VER="${{ steps.meta.outputs.numeric_version }}"
+          gh release delete "$TAG" --yes 2>/dev/null || true
+          gh release create "$TAG" \
+            "dist/welib-bypass-chromium-${TAG}.crx" \
+            "dist/welib-bypass-chromium-${TAG}.zip" \
+            "dist/welib-bypass-firefox-mv3-${TAG}.xpi" \
+            "dist/welib-bypass-firefox-mv2-${TAG}.xpi" \
+            "dist/updates.xml" \
+            "dist/SHA256SUMS.txt" \
+            --title "WeLib Bypass ${TAG}" \
+            --notes "Rolling build \`${TAG}\` (manifest version \`${VER}\`)." \
+            --latest=false
+
+      - name: Update rolling latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.meta.outputs.rolling_tag }}"
+          VER="${{ steps.meta.outputs.numeric_version }}"
+          gh release delete "latest" --yes 2>/dev/null || true
+          git tag -f latest HEAD
+          git push -f origin latest
+          gh release create "latest" \
+            "dist/welib-bypass-chromium-${TAG}.crx" \
+            "dist/welib-bypass-chromium-${TAG}.zip" \
+            "dist/welib-bypass-firefox-mv3-${TAG}.xpi" \
+            "dist/welib-bypass-firefox-mv2-${TAG}.xpi" \
+            "dist/updates.xml" \
+            "dist/SHA256SUMS.txt" \
+            --title "WeLib Bypass (latest: ${TAG})" \
+            --notes "Latest rolling build \`${TAG}\` (manifest version \`${VER}\`)." \
+            --latest
