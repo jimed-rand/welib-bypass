@@ -16,6 +16,9 @@
 
   const versionEl = document.getElementById("version");
   const enabledEl = document.getElementById("enabled-toggle");
+  const hidePopupsEl = document.getElementById("hide-popups-toggle");
+  const showToastsEl = document.getElementById("show-toasts-toggle");
+  const showFabEl = document.getElementById("show-fab-toggle");
   const extGridEl = document.getElementById("ext-grid");
   const extAllBtn = document.getElementById("ext-all");
   const extNoneBtn = document.getElementById("ext-none");
@@ -112,6 +115,9 @@
 
   function applyLoaded(state) {
     enabledEl.checked = state.enabled !== false;
+    hidePopupsEl.checked = state.hidePopups !== false;
+    showToastsEl.checked = state.showToasts !== false;
+    showFabEl.checked = state.showFloatingButton !== false;
     renderExtGrid(state.enabledExtensions);
     customHostsEl.value = normalizeHostList(state.customHosts).join("\n");
     subfolderEl.value = sanitizeSubfolder(state.downloadSubfolder || "");
@@ -144,6 +150,9 @@
     const downloadSubfolder = sanitizeSubfolder(subfolderEl.value);
     const payload = {
       enabled: enabledEl.checked,
+      hidePopups: hidePopupsEl.checked,
+      showToasts: showToastsEl.checked,
+      showFloatingButton: showFabEl.checked,
       enabledExtensions: getSelectedExtensions(),
       customHosts,
       downloadSubfolder,

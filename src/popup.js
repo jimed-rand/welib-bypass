@@ -6,7 +6,12 @@
 
   const versionEl = document.getElementById("version");
   const toggleEl = document.getElementById("enabled-toggle");
+  const hidePopupsEl = document.getElementById("hide-popups-toggle");
+  const showToastsEl = document.getElementById("show-toasts-toggle");
+  const showFabEl = document.getElementById("show-fab-toggle");
   const statusLabelEl = document.getElementById("status-label");
+  const statusPillEl = document.getElementById("status-pill");
+  const statusPillTextEl = document.getElementById("status-pill-text");
   const countEl = document.getElementById("history-count");
   const clearBtn = document.getElementById("clear-history");
   const optionsBtn = document.getElementById("open-options");
@@ -21,10 +26,18 @@
     }
   }
 
-  function renderState(state) {
-    const isEnabled = state.enabled !== false;
+  function renderEnabled(isEnabled) {
     toggleEl.checked = isEnabled;
     statusLabelEl.textContent = isEnabled ? "Enabled" : "Paused";
+    if (statusPillEl) statusPillEl.classList.toggle("paused", !isEnabled);
+    if (statusPillTextEl) statusPillTextEl.textContent = isEnabled ? "Active" : "Paused";
+  }
+
+  function renderState(state) {
+    renderEnabled(state.enabled !== false);
+    hidePopupsEl.checked = state.hidePopups !== false;
+    showToastsEl.checked = state.showToasts !== false;
+    showFabEl.checked = state.showFloatingButton !== false;
     const files = Array.isArray(state.downloadedFiles) ? state.downloadedFiles : [];
     countEl.textContent = String(files.length);
   }
@@ -43,8 +56,23 @@
 
   toggleEl.addEventListener("change", () => {
     const enabled = toggleEl.checked;
-    statusLabelEl.textContent = enabled ? "Enabled" : "Paused";
+    renderEnabled(enabled);
     api.storage.local.set({ enabled }, () => setStatus(enabled ? "Enabled" : "Paused"));
+  });
+
+  hidePopupsEl.addEventListener("change", () => {
+    const hidePopups = hidePopupsEl.checked;
+    api.storage.local.set({ hidePopups }, () => setStatus(hidePopups ? "Popups hidden" : "Popups shown"));
+  });
+
+  showToastsEl.addEventListener("change", () => {
+    const showToasts = showToastsEl.checked;
+    api.storage.local.set({ showToasts }, () => setStatus(showToasts ? "Toasts on" : "Toasts off"));
+  });
+
+  showFabEl.addEventListener("change", () => {
+    const showFloatingButton = showFabEl.checked;
+    api.storage.local.set({ showFloatingButton }, () => setStatus(showFloatingButton ? "Button on" : "Button off"));
   });
 
   clearBtn.addEventListener("click", () => {
@@ -66,7 +94,15 @@
   if (api && api.storage && api.storage.onChanged) {
     api.storage.onChanged.addListener((changes, areaName) => {
       if (areaName !== "local") return;
-      if (changes.enabled || changes.downloadedFiles) loadState();
+      if (
+        changes.enabled ||
+        changes.hidePopups ||
+        changes.showToasts ||
+        changes.showFloatingButton ||
+        changes.downloadedFiles
+      ) {
+        loadState();
+      }
     });
   }
 

@@ -44,6 +44,11 @@ function testSharedHelpers() {
   assert.equal(shared.sanitizeFilename("CON.pdf"), "_CON.pdf");
   assert.equal(shared.sanitizeSubfolder("../WeLib\\Sci-Fi//"), "WeLib/Sci-Fi");
   assert.equal(shared.buildDownloadPath("book.epub", "WeLib/Books"), "WeLib/Books/book.epub");
+
+  // Default UI settings
+  assert.equal(shared.DEFAULT_SETTINGS.hidePopups, true);
+  assert.equal(shared.DEFAULT_SETTINGS.showToasts, true);
+  assert.equal(shared.DEFAULT_SETTINGS.showFloatingButton, true);
   console.log("PASS: shared helpers unit tests");
 }
 

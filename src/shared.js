@@ -24,6 +24,9 @@
     customHosts: [],
     downloadSubfolder: "",
     saveAs: false,
+    hidePopups: true,
+    showToasts: true,
+    showFloatingButton: true,
     downloadedFiles: []
   };
 

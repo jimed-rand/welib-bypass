@@ -109,6 +109,20 @@ function updateBadge(enabled) {
   }
 }
 
+function notifyTab(tabId, payload) {
+  if (typeof tabId !== "number" || !api || !api.tabs || typeof api.tabs.sendMessage !== "function") {
+    return;
+  }
+  try {
+    const maybePromise = api.tabs.sendMessage(tabId, { type: "WELIB_STATUS", ...payload });
+    if (maybePromise && typeof maybePromise.catch === "function") {
+      maybePromise.catch(() => {});
+    }
+  } catch {
+    // Ignore errors when tab has navigated away or closed
+  }
+}
+
 async function getSettings() {
   const raw = await storageGet(DEFAULT_SETTINGS);
   return {
@@ -117,30 +131,44 @@ async function getSettings() {
     customHosts: normalizeHostList(raw.customHosts),
     downloadSubfolder: sanitizeSubfolder(raw.downloadSubfolder || ""),
     saveAs: Boolean(raw.saveAs),
+    hidePopups: raw.hidePopups !== false,
+    showToasts: raw.showToasts !== false,
+    showFloatingButton: raw.showFloatingButton !== false,
     downloadedFiles: Array.isArray(raw.downloadedFiles) ? raw.downloadedFiles : []
   };
 }
 
 function doDownload(url, options) {
   const source = (options && options.source) || "webRequest";
+  const tabId = options && typeof options.tabId === "number" ? options.tabId : null;
+  const force = Boolean(options && options.force);
   if (typeof url !== "string" || !/^https?:\/\//i.test(url)) return;
 
   withStorage(async () => {
     const settings = await getSettings();
-    if (!settings.enabled) return;
+    if (!force && !settings.enabled) return;
 
     if (source === "content" && !isAllowedHost(url, settings.customHosts)) return;
     if (!hasBookExtension(url, settings.enabledExtensions)) return;
 
     const filename = extractFilename(url, settings.enabledExtensions);
-    if (pending.has(filename)) return;
-    if (settings.downloadedFiles.includes(filename)) return;
+    if (pending.has(filename)) {
+      notifyTab(tabId, { status: "downloading", filename, url });
+      return;
+    }
+    if (!force && settings.downloadedFiles.includes(filename)) {
+      notifyTab(tabId, { status: "duplicate", filename, url });
+      return;
+    }
 
     pending.add(filename);
-    const updated = settings.downloadedFiles.concat(filename);
+    const updated = settings.downloadedFiles.includes(filename)
+      ? settings.downloadedFiles
+      : settings.downloadedFiles.concat(filename);
     const trimmed = updated.length > MAX_HISTORY ? updated.slice(updated.length - MAX_HISTORY) : updated;
 
     await storageSet({ downloadedFiles: trimmed });
+    notifyTab(tabId, { status: "downloading", filename, url });
 
     const targetPath = buildDownloadPath(filename, settings.downloadSubfolder);
     const result = await triggerDownload({
@@ -155,6 +183,9 @@ function doDownload(url, options) {
       await storageSet({
         downloadedFiles: settings.downloadedFiles.filter((f) => f !== filename)
       });
+      notifyTab(tabId, { status: "error", filename, url, error: result.err || "Download failed" });
+    } else {
+      notifyTab(tabId, { status: "started", filename, url });
     }
   });
 }
@@ -186,7 +217,8 @@ if (api && api.runtime && api.runtime.onMessage) {
   api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (!msg || typeof msg !== "object") return false;
     if (msg.type === "WELIB_DOWNLOAD" && msg.url) {
-      doDownload(msg.url, { source: "content" });
+      const tabId = sender && sender.tab && typeof sender.tab.id === "number" ? sender.tab.id : null;
+      doDownload(msg.url, { source: "content", tabId, force: Boolean(msg.force) });
       return false;
     }
     if (msg.type === "WELIB_CLEAR_HISTORY") {
@@ -208,7 +240,8 @@ if (api && api.webRequest && api.webRequest.onBeforeRequest) {
   api.webRequest.onBeforeRequest.addListener(
     (details) => {
       if (details && details.url) {
-        doDownload(details.url, { source: "webRequest" });
+        const tabId = typeof details.tabId === "number" && details.tabId >= 0 ? details.tabId : null;
+        doDownload(details.url, { source: "webRequest", tabId });
       }
     },
     { urls: WEBREQUEST_URLS }

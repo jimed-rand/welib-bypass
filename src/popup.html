@@ -9,7 +9,10 @@
 <body class="popup-body">
   <div class="header">
     <img src="icons/icon48.png" alt="WeLib Bypass">
-    <h1>WeLib Bypass</h1>
+    <div>
+      <h1>WeLib Bypass</h1>
+      <span class="status-pill" id="status-pill"><span class="status-dot"></span><span id="status-pill-text">Active</span></span>
+    </div>
     <span class="version" id="version"></span>
   </div>
 
@@ -21,6 +24,39 @@
       </div>
       <label class="switch" aria-label="Toggle extension">
         <input type="checkbox" id="enabled-toggle" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <div class="card card-compact">
+    <div class="row">
+      <div>
+        <strong>Hide popups &amp; banners</strong>
+        <p class="muted">Clean upsell &amp; donation overlays</p>
+      </div>
+      <label class="switch switch-sm" aria-label="Toggle popup cleanup">
+        <input type="checkbox" id="hide-popups-toggle" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
+    <div class="row divider">
+      <div>
+        <strong>In-page toasts</strong>
+        <p class="muted">Show download status notifications</p>
+      </div>
+      <label class="switch switch-sm" aria-label="Toggle in-page toasts">
+        <input type="checkbox" id="show-toasts-toggle" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
+    <div class="row divider">
+      <div>
+        <strong>Floating download button</strong>
+        <p class="muted">One-click button on book pages</p>
+      </div>
+      <label class="switch switch-sm" aria-label="Toggle floating button">
+        <input type="checkbox" id="show-fab-toggle" checked>
         <span class="slider"></span>
       </label>
     </div>
