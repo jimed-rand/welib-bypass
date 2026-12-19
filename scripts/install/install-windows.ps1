@@ -51,8 +51,8 @@ if ($Browser -eq "all") {
         }
     }
     if ($Targets.Count -eq 0) {
-        Write-Error "No supported Chromium browser detected automatically. Re-run with -Browser chrome|edge|brave|all."
-        exit 1
+        Write-Host "No specific Chromium binary found; applying policy to all supported browsers."
+        $Targets = @($BrowserKeys.Keys)
     }
 } else {
     $Targets = @($Browser)

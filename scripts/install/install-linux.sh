@@ -70,9 +70,8 @@ elif [[ "$SELECTED_BROWSER" == "auto" ]]; then
     fi
   done
   if [[ ${#targets[@]} -eq 0 ]]; then
-    echo "No supported Chromium browser detected automatically." >&2
-    echo "Re-run with --browser <chrome|chromium|brave|edge|vivaldi|all>." >&2
-    exit 1
+    echo "No specific Chromium binary found; applying policy to all supported browsers."
+    targets=(chrome chromium brave edge vivaldi)
   fi
 elif [[ -n "${POLICY_DIRS[$SELECTED_BROWSER]+x}" ]]; then
   targets=("$SELECTED_BROWSER")
