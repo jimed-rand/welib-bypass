@@ -4,7 +4,7 @@
 
 # WeLib Bypass
 
-An independent soft-fork of WeLib Bypass maintained by `jimed-rand`, with shared multi-browser builds (Chromium MV3, Firefox MV3 & MV2), a popup & options UI, and automated rolling `.crx` / `.zip` / `.xpi` releases.
+Browser extension for Chromium (MV3) and Firefox (MV3 & MV2) with a popup & options UI and automated rolling `.crx` / `.zip` / `.xpi` releases. Maintained by `jimed-rand`.
 
 ## What it does
 

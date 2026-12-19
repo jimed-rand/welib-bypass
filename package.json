@@ -2,7 +2,7 @@
   "name": "welib-bypass",
   "private": true,
   "type": "module",
-  "description": "Independent soft-fork of WeLib Bypass with multi-browser builds and CRX3 release tooling.",
+  "description": "Multi-browser WeLib Bypass extension with popup/options UI and automated CRX3 rolling releases.",
   "scripts": {
     "build": "node scripts/build.mjs",
     "pack:crx": "node scripts/pack-crx.mjs",
