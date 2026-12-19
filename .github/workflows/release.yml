@@ -86,16 +86,17 @@ jobs:
               --channel=unlisted \
               --api-key "$AMO_JWT_ISSUER" \
               --api-secret "$AMO_JWT_SECRET" \
-              --timeout 900000; then
+              --timeout 1500000; then
               SIGNED=$(find "$out_dir" -maxdepth 1 -name '*.xpi' | head -n 1)
-              if [ -n "$SIGNED" ] && [ -f "$SIGNED" ]; then
+              if [ -n "$SIGNED" ] && [ -f "$SIGNED" ] && unzip -l "$SIGNED" | grep -q 'META-INF/'; then
                 cp "$SIGNED" "$out_xpi"
+                touch "$RUNNER_TEMP/signed-${target}"
                 echo "Signed ${target} -> ${out_xpi}"
               else
-                echo "::warning::web-ext finished for ${target} but no .xpi found; keeping unsigned XPI."
+                echo "::warning::web-ext finished for ${target} but no signed .xpi (META-INF/) found; keeping unsigned XPI."
               fi
             else
-              echo "::warning::AMO unlisted signing failed or timed out for ${target}; keeping unsigned XPI."
+              echo "::warning::AMO unlisted signing failed or timed out for ${target}; keeping unsigned XPI for dated release."
             fi
           }
 
@@ -108,10 +109,47 @@ jobs:
           wait "$PID_MV2" || true
 
       - name: Copy installer scripts & stable XPIs, generate SHA256SUMS.txt
+        id: xpi_status
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${{ steps.meta.outputs.rolling_tag }}"
-          cp "dist/welib-bypass-firefox-mv3-${TAG}.xpi" "dist/welib-bypass-firefox-mv3-latest.xpi"
-          cp "dist/welib-bypass-firefox-mv2-${TAG}.xpi" "dist/welib-bypass-firefox-mv2-latest.xpi"
+
+          resolve_latest_xpi() {
+            local variant="$1"
+            local target="firefox-${variant}"
+            local dated_xpi="dist/welib-bypass-firefox-${variant}-${TAG}.xpi"
+            local latest_xpi="dist/welib-bypass-firefox-${variant}-latest.xpi"
+            local prev_dir="$RUNNER_TEMP/prev-latest-${variant}"
+
+            if [ -f "$RUNNER_TEMP/signed-${target}" ]; then
+              cp "$dated_xpi" "$latest_xpi"
+              echo "${variant}_status=signed" >> "$GITHUB_OUTPUT"
+              return 0
+            fi
+
+            # Signing failed/timed out: preserve the previous signed *-latest.xpi if available
+            mkdir -p "$prev_dir"
+            if gh release download latest \
+              --repo "${{ github.repository }}" \
+              --pattern "welib-bypass-firefox-${variant}-latest.xpi" \
+              --dir "$prev_dir" 2>/dev/null; then
+              local prev_xpi="${prev_dir}/welib-bypass-firefox-${variant}-latest.xpi"
+              if [ -f "$prev_xpi" ] && unzip -l "$prev_xpi" | grep -q 'META-INF/'; then
+                cp "$prev_xpi" "$latest_xpi"
+                echo "::warning::Preserved previous signed ${variant} XPI as latest because AMO signing did not complete."
+                echo "${variant}_status=preserved previous signed build" >> "$GITHUB_OUTPUT"
+                return 0
+              fi
+            fi
+
+            cp "$dated_xpi" "$latest_xpi"
+            echo "::warning::No previous signed ${variant} XPI found; falling back to unsigned XPI for latest."
+            echo "${variant}_status=unsigned (AMO signing incomplete)" >> "$GITHUB_OUTPUT"
+          }
+
+          resolve_latest_xpi "mv3"
+          resolve_latest_xpi "mv2"
           cp scripts/install/install-linux.sh dist/
           cp scripts/install/install-windows.ps1 dist/
           cp scripts/install/install-macos.sh dist/
@@ -141,6 +179,8 @@ jobs:
         run: |
           TAG="${{ steps.meta.outputs.rolling_tag }}"
           VER="${{ steps.meta.outputs.numeric_version }}"
+          MV3_STATUS="${{ steps.xpi_status.outputs.mv3_status }}"
+          MV2_STATUS="${{ steps.xpi_status.outputs.mv2_status }}"
           gh release delete "$TAG" --yes 2>/dev/null || true
           gh release create "$TAG" \
             "dist/welib-bypass-chromium-${TAG}.crx" \
@@ -158,7 +198,7 @@ jobs:
             "dist/install-firefox.ps1" \
             "dist/SHA256SUMS.txt" \
             --title "WeLib Bypass ${TAG}" \
-            --notes "Rolling build \`${TAG}\` (manifest version \`${VER}\`)." \
+            --notes "Rolling build \`${TAG}\` (manifest version \`${VER}\`). Firefox latest XPIs: MV3=${MV3_STATUS}, MV2=${MV2_STATUS}." \
             --latest=false
 
       - name: Update rolling latest release
@@ -167,6 +207,8 @@ jobs:
         run: |
           TAG="${{ steps.meta.outputs.rolling_tag }}"
           VER="${{ steps.meta.outputs.numeric_version }}"
+          MV3_STATUS="${{ steps.xpi_status.outputs.mv3_status }}"
+          MV2_STATUS="${{ steps.xpi_status.outputs.mv2_status }}"
           gh release delete "latest" --yes 2>/dev/null || true
           gh api -X DELETE "repos/${{ github.repository }}/git/refs/tags/latest" 2>/dev/null || true
           gh release create "latest" \
@@ -186,5 +228,5 @@ jobs:
             "dist/SHA256SUMS.txt" \
             --target "${{ github.sha }}" \
             --title "WeLib Bypass (latest: ${TAG})" \
-            --notes "Latest rolling build \`${TAG}\` (manifest version \`${VER}\`)." \
+            --notes "Latest rolling build \`${TAG}\` (manifest version \`${VER}\`). Firefox latest XPIs: MV3=${MV3_STATUS}, MV2=${MV2_STATUS}." \
             --latest
