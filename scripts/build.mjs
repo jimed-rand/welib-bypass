@@ -119,7 +119,7 @@ function createManifest(target, versionInfo) {
       },
       browser_specific_settings: {
         gecko: {
-          id: "welib-bypass@jimed-rand.github.io",
+          id: "welib-bypass-mv2@jimed-rand.github.io",
           strict_min_version: "91.0"
         }
       }

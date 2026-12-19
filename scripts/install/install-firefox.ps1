@@ -7,7 +7,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$ExtId = "welib-bypass@jimed-rand.github.io"
+$ExtIdMv3 = "welib-bypass@jimed-rand.github.io"
+$ExtIdMv2 = "welib-bypass-mv2@jimed-rand.github.io"
 $BaseUrl = "https://github.com/jimed-rand/welib-bypass/releases/download/latest"
 
 if (-not $Uninstall -and [string]::IsNullOrWhiteSpace($Variant)) {
@@ -55,6 +56,7 @@ if ($FoundDirs.Count -eq 0) {
     exit 1
 }
 
+$ExtId = if ($Variant -eq "mv2") { $ExtIdMv2 } else { $ExtIdMv3 }
 $InstallUrl = "$BaseUrl/welib-bypass-firefox-$Variant-latest.xpi"
 
 foreach ($root in $FoundDirs) {
@@ -65,7 +67,8 @@ foreach ($root in $FoundDirs) {
         if (-not (Test-Path $policyFile)) { continue }
         $json = Get-Content -Path $policyFile -Raw | ConvertFrom-Json
         if ($json.policies -and $json.policies.ExtensionSettings) {
-            $json.policies.ExtensionSettings.PSObject.Properties.Remove($ExtId)
+            $json.policies.ExtensionSettings.PSObject.Properties.Remove($ExtIdMv3)
+            $json.policies.ExtensionSettings.PSObject.Properties.Remove($ExtIdMv2)
             $json | ConvertTo-Json -Depth 10 | Set-Content -Path $policyFile -Encoding UTF8
         }
         Write-Host "Removed WeLib Bypass from: $policyFile"

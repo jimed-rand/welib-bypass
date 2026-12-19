@@ -64,6 +64,44 @@ jobs:
             --codebase-url "https://github.com/${{ github.repository }}/releases/download/latest/welib-bypass-chromium-${TAG}.crx"
           rm -f "$KEY_PATH"
 
+      - name: Sign Firefox XPIs (AMO unlisted)
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          TAG="${{ steps.meta.outputs.rolling_tag }}"
+          if [ -z "$AMO_JWT_ISSUER" ] || [ -z "$AMO_JWT_SECRET" ]; then
+            echo "::warning::AMO_JWT_ISSUER / AMO_JWT_SECRET not set; keeping unsigned Firefox XPIs."
+            exit 0
+          fi
+
+          sign_target() {
+            local target="$1"
+            local out_xpi="$2"
+            local out_dir="$RUNNER_TEMP/amo-${target}"
+            mkdir -p "$out_dir"
+            if npx --yes web-ext sign \
+              --source-dir "dist/${target}" \
+              --artifacts-dir "$out_dir" \
+              --channel=unlisted \
+              --api-key "$AMO_JWT_ISSUER" \
+              --api-secret "$AMO_JWT_SECRET" \
+              --timeout 300000; then
+              SIGNED=$(find "$out_dir" -maxdepth 1 -name '*.xpi' | head -n 1)
+              if [ -n "$SIGNED" ] && [ -f "$SIGNED" ]; then
+                cp "$SIGNED" "$out_xpi"
+                echo "Signed ${target} -> ${out_xpi}"
+              else
+                echo "::warning::web-ext finished for ${target} but no .xpi found; keeping unsigned XPI."
+              fi
+            else
+              echo "::warning::AMO unlisted signing failed for ${target}; keeping unsigned XPI."
+            fi
+          }
+
+          sign_target "firefox-mv3" "dist/welib-bypass-firefox-mv3-${TAG}.xpi"
+          sign_target "firefox-mv2" "dist/welib-bypass-firefox-mv2-${TAG}.xpi"
+
       - name: Copy installer scripts & stable XPIs, generate SHA256SUMS.txt
         run: |
           TAG="${{ steps.meta.outputs.rolling_tag }}"

@@ -1,7 +1,9 @@
 #!/bin/sh
 set -eu
 
-EXT_ID="welib-bypass@jimed-rand.github.io"
+EXT_ID_MV3="welib-bypass@jimed-rand.github.io"
+EXT_ID_MV2="welib-bypass-mv2@jimed-rand.github.io"
+EXT_ID="$EXT_ID_MV3"
 BASE_URL="https://github.com/jimed-rand/welib-bypass/releases/download/latest"
 VARIANT=""
 UNINSTALL=0
@@ -71,6 +73,10 @@ fi
 if [ "$UNINSTALL" -eq 0 ] && [ "$VARIANT" != "mv3" ] && [ "$VARIANT" != "mv2" ]; then
   echo "Invalid --variant: $VARIANT (expected 'mv3' or 'mv2')" >&2
   exit 1
+fi
+
+if [ "$VARIANT" = "mv2" ]; then
+  EXT_ID="$EXT_ID_MV2"
 fi
 
 if [ "$(id -u)" -eq 0 ]; then
@@ -148,15 +154,16 @@ for dir in $POLICY_DIRS; do
   if [ "$UNINSTALL" -eq 1 ]; then
     if command -v python3 >/dev/null 2>&1; then
       $PRIV python3 -c "
-import json, os, sys
-p = sys.argv[1]; ext_id = sys.argv[2]
+import json, sys
+p = sys.argv[1]; ids = sys.argv[2:]
 with open(p, 'r', encoding='utf-8') as f: data = json.load(f)
 pol = data.get('policies', {})
 es = pol.get('ExtensionSettings', {})
-es.pop(ext_id, None)
+for eid in ids:
+    es.pop(eid, None)
 if not es and 'ExtensionSettings' in pol: del pol['ExtensionSettings']
 with open(p, 'w', encoding='utf-8') as f: json.dump(data, f, indent=2)
-" "$file" "$EXT_ID"
+" "$file" "$EXT_ID_MV3" "$EXT_ID_MV2"
       echo "Removed WeLib Bypass from: ${file}"
     else
       $PRIV rm -f "$file"

@@ -112,7 +112,7 @@ Prompts with a **1 / 2** choice between **MV3** (Firefox 109+) and **MV2** (Fire
 
 After running the script, restart Firefox (check `about:policies` to verify).
 
-> **Note:** Mozilla compiles signature enforcement directly into **standard Release** Firefox, so even `policies.json` cannot permanently load unsigned `.xpi` files there. Use **Firefox ESR, Developer Edition, Nightly, LibreWolf, Waterfox, Floorp, or Zen Browser** for permanent auto-updating installs.
+> **Note:** When `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` are configured, CI signs both `.xpi` packages as **unlisted** via Mozilla AMO, so they install permanently on **standard Release Firefox** as well as ESR, Developer Edition, Nightly, LibreWolf, Waterfox, Floorp, and Zen Browser. (If signing is skipped, unsigned `.xpi` builds fall back to ESR/Dev/Nightly/forks or `about:debugging`.)
 
 **Option B — Manual `.xpi` / temporary load**
 1. Download `welib-bypass-firefox-mv3-<version>.xpi` (Firefox 109+) or `welib-bypass-firefox-mv2-<version>.xpi` (Firefox 91+)
