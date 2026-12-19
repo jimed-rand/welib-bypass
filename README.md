@@ -37,17 +37,39 @@ Download the latest artifacts from the [GitHub Releases](https://github.com/jime
 
 ### Chromium (Chrome, Edge, Brave, Opera, Vivaldi)
 
-**Option A — `.zip` (Recommended — works in every Chromium browser)**
+**Option A — Easy CRX auto-install script (recommended, auto-updates via `updates.xml`)**
+
+This configures the browser's `ExtensionInstallForcelist` managed policy pointing at the latest GitHub Release `updates.xml` so the `.crx` installs and auto-updates without `CRX_REQUIRED_PROOF_MISSING`:
+
+- **Linux** (`chrome`, `chromium`, `brave`, `edge`, `vivaldi`):
+  ```bash
+  curl -fsSLO https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-linux.sh
+  chmod +x install-linux.sh
+  ./install-linux.sh
+  # Uninstall: ./install-linux.sh --uninstall
+  ```
+- **Windows** (run PowerShell as **Administrator** — `chrome`, `edge`, `brave`):
+  ```powershell
+  Invoke-WebRequest -Uri https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-windows.ps1 -OutFile install-windows.ps1
+  .\install-windows.ps1
+  # Uninstall: .\install-windows.ps1 -Uninstall
+  ```
+- **macOS** (`chrome`, `brave`, `edge`):
+  ```bash
+  curl -fsSLO https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-macos.sh
+  chmod +x install-macos.sh
+  ./install-macos.sh
+  # Uninstall: ./install-macos.sh --uninstall
+  ```
+
+After running the script, restart your browser (or open `chrome://policy` and click **Reload policies**).
+
+> **Note:** Drag-and-drop `.crx` installation is blocked by Chrome/Chromium with `CRX_REQUIRED_PROOF_MISSING` unless signed by the Chrome Web Store. The scripts above are the official policy-based path for self-hosted `.crx` packages.
+
+**Option B — `.zip` (Load unpacked, no system policy changes)**
 1. Download and extract `welib-bypass-chromium-<version>.zip`
 2. Open `chrome://extensions/` and enable **Developer mode**
 3. Click **Load unpacked** and select the extracted folder
-
-**Option B — `.crx` (self-hosted / enterprise / permissive builds)**
-1. Download `welib-bypass-chromium-<version>.crx`
-2. Open `chrome://extensions/` and enable **Developer mode**
-3. Drag and drop the `.crx` file onto the extensions page
-
-> **Why Chrome shows `CRX_REQUIRED_PROOF_MISSING`:** Our `.crx` is a valid signed CRX3 package, but modern Chrome/Chromium rejects drag-and-drop `.crx` files that are not signed by the **Chrome Web Store** publisher key. That restriction cannot be bypassed inside the `.crx` file itself. Use **Option A (`.zip` → Load unpacked)**, rename `.crx` to `.zip` and load unpacked, or deploy via enterprise policy (`ExtensionInstallForcelist` + `updates.xml`).
 
 ### Firefox (unsigned `.xpi`)
 

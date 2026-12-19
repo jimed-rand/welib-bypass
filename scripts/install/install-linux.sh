@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+EXT_ID="acdoapgnadkdcmeeicfpmlmcgabmlpmn"
+UPDATE_URL="https://github.com/jimed-rand/welib-bypass/releases/download/latest/updates.xml"
+POLICY_NAME="welib-bypass.json"
+
+UNINSTALL=0
+SELECTED_BROWSER="auto"
+
+usage() {
+  cat <<EOF
+Usage: $(basename "$0") [options]
+
+Configures Chromium-based browser managed policy to install and auto-update
+WeLib Bypass (.crx) from GitHub Releases without Chrome Web Store errors.
+
+Options:
+  --browser <name>   auto (default), chrome, chromium, brave, edge, vivaldi, all
+  --uninstall        Remove the WeLib Bypass managed policy file(s)
+  -h, --help         Show this help message
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --browser)
+      SELECTED_BROWSER="${2:-}"
+      shift 2
+      ;;
+    --uninstall)
+      UNINSTALL=1
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      usage >&2
+      exit 1
+      ;;
+  esac
+done
+
+declare -A POLICY_DIRS=(
+  [chrome]="/etc/opt/chrome/policies/managed"
+  [chromium]="/etc/chromium/policies/managed"
+  [brave]="/etc/brave/policies/managed"
+  [edge]="/etc/opt/edge/policies/managed"
+  [vivaldi]="/etc/opt/vivaldi/policies/managed"
+)
+
+declare -A BROWSER_BINS=(
+  [chrome]="google-chrome"
+  [chromium]="chromium"
+  [brave]="brave-browser"
+  [edge]="microsoft-edge"
+  [vivaldi]="vivaldi"
+)
+
+targets=()
+if [[ "$SELECTED_BROWSER" == "all" ]]; then
+  targets=(chrome chromium brave edge vivaldi)
+elif [[ "$SELECTED_BROWSER" == "auto" ]]; then
+  for b in chrome chromium brave edge vivaldi; do
+    if command -v "${BROWSER_BINS[$b]}" >/dev/null 2>&1 || [[ -d "${POLICY_DIRS[$b]}" ]]; then
+      targets+=("$b")
+    fi
+  done
+  if [[ ${#targets[@]} -eq 0 ]]; then
+    echo "No supported Chromium browser detected automatically." >&2
+    echo "Re-run with --browser <chrome|chromium|brave|edge|vivaldi|all>." >&2
+    exit 1
+  fi
+elif [[ -n "${POLICY_DIRS[$SELECTED_BROWSER]+x}" ]]; then
+  targets=("$SELECTED_BROWSER")
+else
+  echo "Unsupported browser: $SELECTED_BROWSER" >&2
+  usage >&2
+  exit 1
+fi
+
+if [[ $EUID -ne 0 ]]; then
+  SUDO="sudo"
+else
+  SUDO=""
+fi
+
+for b in "${targets[@]}"; do
+  dir="${POLICY_DIRS[$b]}"
+  file="${dir}/${POLICY_NAME}"
+  if [[ $UNINSTALL -eq 1 ]]; then
+    if [[ -f "$file" ]]; then
+      $SUDO rm -f "$file"
+      echo "Removed policy for ${b}: ${file}"
+    else
+      echo "No policy found for ${b}: ${file}"
+    fi
+  else
+    $SUDO mkdir -p "$dir"
+    $SUDO tee "$file" >/dev/null <<EOF
+{
+  "ExtensionInstallForcelist": [
+    "${EXT_ID};${UPDATE_URL}"
+  ]
+}
+EOF
+    $SUDO chmod 644 "$file"
+    echo "Installed policy for ${b}: ${file}"
+  fi
+done
+
+echo ""
+if [[ $UNINSTALL -eq 1 ]]; then
+  echo "Done. Restart your browser to apply the removal."
+else
+  echo "Done. Restart your browser (or visit chrome://policy and click 'Reload policies')."
+  echo "Extension ID: ${EXT_ID}"
+fi
