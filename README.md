@@ -91,9 +91,15 @@ After running the script, restart your browser (or open `chrome://policy` and cl
 2. Open `chrome://extensions/` and enable **Developer mode**
 3. Click **Load unpacked** and select the extracted folder
 
-### Firefox & Firefox-based browsers (`policies.json` auto-install or `.xpi`)
+### Firefox & Firefox-based browsers (AMO-signed `.xpi` or `policies.json` auto-update)
 
-**Option A — Easy Firefox policy script (auto-installs & updates via `policies.json`)**
+**Option A — Manual `.xpi` install from Releases (permanent on standard Firefox!)**
+1. Download `welib-bypass-firefox-mv3-<version>.xpi` (Firefox 109+) or `welib-bypass-firefox-mv2-<version>.xpi` (Firefox 91+) from the [latest release](https://github.com/jimed-rand/welib-bypass/releases/latest)
+2. Click the downloaded `.xpi` (or open it in Firefox / drag it onto `about:addons`) and click **Add**
+
+Because CI signs both `.xpi` packages as **unlisted** via Mozilla AMO, they install **permanently** on **standard Release Firefox** as well as ESR, Developer Edition, Nightly, LibreWolf, Waterfox, Floorp, and Zen Browser — no temporary loading required.
+
+**Option B — Easy Firefox policy script (auto-installs & updates via `policies.json`)**
 
 Prompts with a **1 / 2** choice between **MV3** (Firefox 109+) and **MV2** (Firefox 91+), and safely merges with any existing `policies.json`:
 
@@ -111,12 +117,6 @@ Prompts with a **1 / 2** choice between **MV3** (Firefox 109+) and **MV2** (Fire
   ```
 
 After running the script, restart Firefox (check `about:policies` to verify).
-
-> **Note:** When `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` are configured, CI signs both `.xpi` packages as **unlisted** via Mozilla AMO, so they install permanently on **standard Release Firefox** as well as ESR, Developer Edition, Nightly, LibreWolf, Waterfox, Floorp, and Zen Browser. (If signing is skipped, unsigned `.xpi` builds fall back to ESR/Dev/Nightly/forks or `about:debugging`.)
-
-**Option B — Manual `.xpi` / temporary load**
-1. Download `welib-bypass-firefox-mv3-<version>.xpi` (Firefox 109+) or `welib-bypass-firefox-mv2-<version>.xpi` (Firefox 91+)
-2. Install via **Firefox Developer Edition / Nightly / LibreWolf / Waterfox** (with `xpinstall.signatures.required` disabled), or load temporarily via `about:debugging` → **This Firefox** → **Load Temporary Add-on...**
 
 ## Versioning (Rolling Releases)
 
