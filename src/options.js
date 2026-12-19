@@ -5,7 +5,7 @@
     DEFAULT_EXTENSIONS,
     DEFAULT_HOSTS,
     DEFAULT_SETTINGS,
-    MAX_HISTORY,
+    HISTORY_CLEANUP_THRESHOLD,
     normalizeExtensionList,
     normalizeHostList,
     sanitizeSubfolder,
@@ -29,17 +29,25 @@
   const saveBtn = document.getElementById("save-settings");
   const saveStatusEl = document.getElementById("save-status");
   const historyCountEl = document.getElementById("history-count");
-  const historyMaxEl = document.getElementById("history-max");
+  const historyThresholdEl = document.getElementById("history-threshold");
   const historyFilterEl = document.getElementById("history-filter");
   const historyListEl = document.getElementById("history-list");
+  const cleanupBannerEl = document.getElementById("cleanup-banner");
+  const cleanupBannerTextEl = document.getElementById("cleanup-banner-text");
+  const cleanupKeepBtn = document.getElementById("cleanup-keep");
+  const cleanupClearBtn = document.getElementById("cleanup-clear");
   const exportBtn = document.getElementById("export-history");
   const importBtn = document.getElementById("import-history");
   const importFileEl = document.getElementById("import-file");
   const clearBtn = document.getElementById("clear-history");
 
   let currentHistory = [];
+  let cleanupPending = false;
+  let cleanupAckAt = 0;
 
-  historyMaxEl.textContent = String(MAX_HISTORY);
+  if (historyThresholdEl) {
+    historyThresholdEl.textContent = HISTORY_CLEANUP_THRESHOLD.toLocaleString();
+  }
 
   if (api && api.runtime && typeof api.runtime.getManifest === "function") {
     const manifest = api.runtime.getManifest();
@@ -113,6 +121,14 @@
     }
   }
 
+  function renderCleanupBanner() {
+    if (!cleanupBannerEl) return;
+    cleanupBannerEl.hidden = !cleanupPending;
+    if (cleanupPending && cleanupBannerTextEl) {
+      cleanupBannerTextEl.textContent = `Download records reached ${currentHistory.length.toLocaleString()}. Keep them or clear cached records?`;
+    }
+  }
+
   function applyLoaded(state) {
     enabledEl.checked = state.enabled !== false;
     hidePopupsEl.checked = state.hidePopups !== false;
@@ -123,6 +139,9 @@
     subfolderEl.value = sanitizeSubfolder(state.downloadSubfolder || "");
     saveAsEl.checked = Boolean(state.saveAs);
     currentHistory = Array.isArray(state.downloadedFiles) ? state.downloadedFiles : [];
+    cleanupPending = Boolean(state.historyCleanupPromptPending);
+    cleanupAckAt = typeof state.historyCleanupAckAt === "number" ? state.historyCleanupAckAt : 0;
+    renderCleanupBanner();
     renderHistory();
   }
 
@@ -169,12 +188,48 @@
 
   clearBtn.addEventListener("click", () => {
     if (!window.confirm("Clear all recorded download history?")) return;
-    api.storage.local.set({ downloadedFiles: [] }, () => {
-      currentHistory = [];
-      renderHistory();
-      setStatus("History cleared", false);
-    });
+    api.storage.local.set(
+      { downloadedFiles: [], historyCleanupPromptPending: false, historyCleanupAckAt: 0 },
+      () => {
+        currentHistory = [];
+        cleanupPending = false;
+        cleanupAckAt = 0;
+        renderCleanupBanner();
+        renderHistory();
+        setStatus("History cleared", false);
+      }
+    );
   });
+
+  if (cleanupKeepBtn) {
+    cleanupKeepBtn.addEventListener("click", () => {
+      cleanupAckAt = currentHistory.length;
+      cleanupPending = false;
+      api.storage.local.set(
+        { historyCleanupPromptPending: false, historyCleanupAckAt: cleanupAckAt },
+        () => {
+          renderCleanupBanner();
+          setStatus("Records kept", false);
+        }
+      );
+    });
+  }
+
+  if (cleanupClearBtn) {
+    cleanupClearBtn.addEventListener("click", () => {
+      api.storage.local.set(
+        { downloadedFiles: [], historyCleanupPromptPending: false, historyCleanupAckAt: 0 },
+        () => {
+          currentHistory = [];
+          cleanupPending = false;
+          cleanupAckAt = 0;
+          renderCleanupBanner();
+          renderHistory();
+          setStatus("Cache cleared", false);
+        }
+      );
+    });
+  }
 
   exportBtn.addEventListener("click", () => {
     const blob = new Blob([JSON.stringify({ downloadedFiles: currentHistory }, null, 2)], {
@@ -205,11 +260,15 @@
         return;
       }
       const merged = Array.from(new Set(currentHistory.concat(incoming.filter((x) => typeof x === "string" && x.trim()))));
-      const trimmed = merged.length > MAX_HISTORY ? merged.slice(merged.length - MAX_HISTORY) : merged;
-      api.storage.local.set({ downloadedFiles: trimmed }, () => {
-        currentHistory = trimmed;
+      const shouldPrompt = merged.length >= HISTORY_CLEANUP_THRESHOLD && merged.length >= cleanupAckAt + HISTORY_CLEANUP_THRESHOLD;
+      const patch = { downloadedFiles: merged };
+      if (shouldPrompt) patch.historyCleanupPromptPending = true;
+      api.storage.local.set(patch, () => {
+        currentHistory = merged;
+        if (shouldPrompt) cleanupPending = true;
+        renderCleanupBanner();
         renderHistory();
-        setStatus(`Imported (${trimmed.length} total)`, false);
+        setStatus(`Imported (${merged.length.toLocaleString()} total)`, false);
       });
     } catch {
       setStatus("Failed to read JSON", true);
@@ -218,9 +277,17 @@
 
   if (api && api.storage && api.storage.onChanged) {
     api.storage.onChanged.addListener((changes, areaName) => {
-      if (areaName === "local" && changes.downloadedFiles) {
+      if (areaName !== "local") return;
+      if (changes.downloadedFiles) {
         currentHistory = Array.isArray(changes.downloadedFiles.newValue) ? changes.downloadedFiles.newValue : [];
         renderHistory();
+      }
+      if (changes.historyCleanupPromptPending) {
+        cleanupPending = Boolean(changes.historyCleanupPromptPending.newValue);
+        renderCleanupBanner();
+      }
+      if (changes.historyCleanupAckAt) {
+        cleanupAckAt = typeof changes.historyCleanupAckAt.newValue === "number" ? changes.historyCleanupAckAt.newValue : 0;
       }
     });
   }

@@ -7,7 +7,7 @@ if (typeof WeLibShared === "undefined" && typeof importScripts === "function") {
 const {
   DEFAULT_EXTENSIONS,
   DEFAULT_SETTINGS,
-  MAX_HISTORY,
+  HISTORY_CLEANUP_THRESHOLD,
   isAllowedHost,
   hasBookExtension,
   extractFilename,
@@ -96,13 +96,28 @@ function triggerDownload(options) {
   });
 }
 
-function updateBadge(enabled) {
+function shouldPromptCleanup(count, ackAt) {
+  if (count < HISTORY_CLEANUP_THRESHOLD) return false;
+  const acknowledged = typeof ackAt === "number" && ackAt > 0 ? ackAt : 0;
+  return count >= acknowledged + HISTORY_CLEANUP_THRESHOLD;
+}
+
+function updateBadge(enabled, cleanupPending) {
   const actionApi = api.action || api.browserAction;
   if (!actionApi || typeof actionApi.setBadgeText !== "function") return;
   try {
-    actionApi.setBadgeText({ text: enabled ? "" : "OFF" });
-    if (typeof actionApi.setBadgeBackgroundColor === "function") {
-      actionApi.setBadgeBackgroundColor({ color: "#b91c1c" });
+    if (!enabled) {
+      actionApi.setBadgeText({ text: "OFF" });
+      if (typeof actionApi.setBadgeBackgroundColor === "function") {
+        actionApi.setBadgeBackgroundColor({ color: "#b91c1c" });
+      }
+    } else if (cleanupPending) {
+      actionApi.setBadgeText({ text: "!" });
+      if (typeof actionApi.setBadgeBackgroundColor === "function") {
+        actionApi.setBadgeBackgroundColor({ color: "#d97706" });
+      }
+    } else {
+      actionApi.setBadgeText({ text: "" });
     }
   } catch {
     // Ignore badge errors on unsupported contexts
@@ -134,7 +149,9 @@ async function getSettings() {
     hidePopups: raw.hidePopups !== false,
     showToasts: raw.showToasts !== false,
     showFloatingButton: raw.showFloatingButton !== false,
-    downloadedFiles: Array.isArray(raw.downloadedFiles) ? raw.downloadedFiles : []
+    downloadedFiles: Array.isArray(raw.downloadedFiles) ? raw.downloadedFiles : [],
+    historyCleanupPromptPending: Boolean(raw.historyCleanupPromptPending),
+    historyCleanupAckAt: typeof raw.historyCleanupAckAt === "number" ? raw.historyCleanupAckAt : 0
   };
 }
 
@@ -165,9 +182,19 @@ function doDownload(url, options) {
     const updated = settings.downloadedFiles.includes(filename)
       ? settings.downloadedFiles
       : settings.downloadedFiles.concat(filename);
-    const trimmed = updated.length > MAX_HISTORY ? updated.slice(updated.length - MAX_HISTORY) : updated;
 
-    await storageSet({ downloadedFiles: trimmed });
+    const storagePatch = { downloadedFiles: updated };
+    let triggerCleanupPrompt = false;
+    if (!settings.historyCleanupPromptPending && shouldPromptCleanup(updated.length, settings.historyCleanupAckAt)) {
+      storagePatch.historyCleanupPromptPending = true;
+      triggerCleanupPrompt = true;
+    }
+
+    await storageSet(storagePatch);
+    if (triggerCleanupPrompt) {
+      updateBadge(settings.enabled, true);
+      notifyTab(tabId, { status: "cleanup_prompt", count: updated.length });
+    }
     notifyTab(tabId, { status: "downloading", filename, url });
 
     const targetPath = buildDownloadPath(filename, settings.downloadSubfolder);
@@ -201,14 +228,14 @@ if (api && api.runtime && api.runtime.onInstalled) {
       await storageSet(patch);
     }
     const settings = await getSettings();
-    updateBadge(settings.enabled);
+    updateBadge(settings.enabled, settings.historyCleanupPromptPending);
   });
 }
 
 if (api && api.storage && api.storage.onChanged) {
   api.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName === "local" && changes.enabled) {
-      updateBadge(changes.enabled.newValue !== false);
+    if (areaName === "local" && (changes.enabled || changes.historyCleanupPromptPending)) {
+      getSettings().then((settings) => updateBadge(settings.enabled, settings.historyCleanupPromptPending));
     }
   });
 }
@@ -221,10 +248,28 @@ if (api && api.runtime && api.runtime.onMessage) {
       doDownload(msg.url, { source: "content", tabId, force: Boolean(msg.force) });
       return false;
     }
-    if (msg.type === "WELIB_CLEAR_HISTORY") {
+    if (msg.type === "WELIB_CLEAR_HISTORY" || msg.type === "WELIB_CLEANUP_CLEAR") {
       withStorage(async () => {
-        await storageSet({ downloadedFiles: [] });
+        await storageSet({
+          downloadedFiles: [],
+          historyCleanupPromptPending: false,
+          historyCleanupAckAt: 0
+        });
+        const settings = await getSettings();
+        updateBadge(settings.enabled, false);
         sendResponse({ ok: true });
+      });
+      return true;
+    }
+    if (msg.type === "WELIB_CLEANUP_KEEP") {
+      withStorage(async () => {
+        const settings = await getSettings();
+        await storageSet({
+          historyCleanupPromptPending: false,
+          historyCleanupAckAt: settings.downloadedFiles.length
+        });
+        updateBadge(settings.enabled, false);
+        sendResponse({ ok: true, count: settings.downloadedFiles.length });
       });
       return true;
     }
@@ -249,4 +294,4 @@ if (api && api.webRequest && api.webRequest.onBeforeRequest) {
 }
 
 // Keep initial badge in sync when the worker wakes up
-getSettings().then((settings) => updateBadge(settings.enabled));
+getSettings().then((settings) => updateBadge(settings.enabled, settings.historyCleanupPromptPending));

@@ -696,6 +696,15 @@
 
   function handleStatusMessage(msg) {
     if (!msg || msg.type !== "WELIB_STATUS") return;
+    if (msg.status === "cleanup_prompt") {
+      const countText = typeof msg.count === "number" ? msg.count.toLocaleString() : "10,000+";
+      showToast(
+        "duplicate",
+        `History reached ${countText} records`,
+        "Open the extension popup to keep records or clear cache."
+      );
+      return;
+    }
     const filename = msg.filename || (msg.url ? extractFilename(msg.url, enabledExtensions) : "file");
     const status = msg.status || "info";
 

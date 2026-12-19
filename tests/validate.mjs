@@ -45,10 +45,13 @@ function testSharedHelpers() {
   assert.equal(shared.sanitizeSubfolder("../WeLib\\Sci-Fi//"), "WeLib/Sci-Fi");
   assert.equal(shared.buildDownloadPath("book.epub", "WeLib/Books"), "WeLib/Books/book.epub");
 
-  // Default UI settings
+  // Default UI settings & unlimited history cleanup threshold
   assert.equal(shared.DEFAULT_SETTINGS.hidePopups, true);
   assert.equal(shared.DEFAULT_SETTINGS.showToasts, true);
   assert.equal(shared.DEFAULT_SETTINGS.showFloatingButton, true);
+  assert.equal(shared.HISTORY_CLEANUP_THRESHOLD, 10000);
+  assert.equal(shared.DEFAULT_SETTINGS.historyCleanupPromptPending, false);
+  assert.equal(shared.DEFAULT_SETTINGS.historyCleanupAckAt, 0);
   console.log("PASS: shared helpers unit tests");
 }
 

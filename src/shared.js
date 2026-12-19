@@ -16,7 +16,7 @@
     "y-cdn-y.com"
   ];
 
-  const MAX_HISTORY = 500;
+  const HISTORY_CLEANUP_THRESHOLD = 10000;
 
   const DEFAULT_SETTINGS = {
     enabled: true,
@@ -27,7 +27,9 @@
     hidePopups: true,
     showToasts: true,
     showFloatingButton: true,
-    downloadedFiles: []
+    downloadedFiles: [],
+    historyCleanupPromptPending: false,
+    historyCleanupAckAt: 0
   };
 
   const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i;
@@ -199,7 +201,7 @@
     DEFAULT_EXTENSIONS,
     DEFAULT_HOSTS,
     DEFAULT_SETTINGS,
-    MAX_HISTORY,
+    HISTORY_CLEANUP_THRESHOLD,
     cleanUrl,
     normalizeExtensionList,
     normalizeHost,

@@ -126,6 +126,24 @@ body {
   padding: 12px 14px;
 }
 
+.cleanup-banner {
+  background: var(--warn-soft);
+  border-color: rgba(217, 119, 6, 0.35);
+  color: var(--warn-text);
+}
+
+.cleanup-banner .muted {
+  color: inherit;
+  opacity: 0.9;
+}
+
+.cleanup-banner-inline {
+  padding: 10px 12px;
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+
 .card h2 {
   margin: 0 0 6px;
   font-size: 14px;

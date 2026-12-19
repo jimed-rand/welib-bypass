@@ -24,7 +24,7 @@ You can also add custom mirrors in the Options page.
 ## What's included
 
 - **Popup:** Pause/resume toggle, download count, clear history, and a button to open Options.
-- **Options page:** Per-format toggles, custom host list, optional download subfolder (e.g. `WeLib/`), `saveAs` toggle, and searchable history (500 entries max) with JSON export/import.
+- **Options page:** Per-format toggles, custom host list, optional download subfolder (e.g. `WeLib/`), `saveAs` toggle, popup/toast/floating-button toggles, and searchable unlimited history (with a keep/clear prompt at 10,000 records) plus JSON export/import.
 - **Better deduplication:** Tracks sanitized filenames (with a URL-path hash fallback so generic links don't collide) and rolls back if a download fails.
 - **Multi-browser builds:** One `src/` codebase compiled to Chromium MV3, Firefox MV3, and Firefox MV2.
 

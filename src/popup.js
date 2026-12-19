@@ -16,6 +16,10 @@
   const clearBtn = document.getElementById("clear-history");
   const optionsBtn = document.getElementById("open-options");
   const statusMsgEl = document.getElementById("status-msg");
+  const cleanupBannerEl = document.getElementById("cleanup-banner");
+  const cleanupBannerTextEl = document.getElementById("cleanup-banner-text");
+  const cleanupKeepBtn = document.getElementById("cleanup-keep");
+  const cleanupClearBtn = document.getElementById("cleanup-clear");
 
   function setStatus(text) {
     statusMsgEl.textContent = text;
@@ -40,6 +44,13 @@
     showFabEl.checked = state.showFloatingButton !== false;
     const files = Array.isArray(state.downloadedFiles) ? state.downloadedFiles : [];
     countEl.textContent = String(files.length);
+    const pending = Boolean(state.historyCleanupPromptPending);
+    if (cleanupBannerEl) {
+      cleanupBannerEl.hidden = !pending;
+      if (pending && cleanupBannerTextEl) {
+        cleanupBannerTextEl.textContent = `Download records reached ${files.length.toLocaleString()}. Keep them or clear cached records?`;
+      }
+    }
   }
 
   function loadState() {
@@ -77,11 +88,41 @@
 
   clearBtn.addEventListener("click", () => {
     if (!window.confirm("Clear all recorded download history?")) return;
-    api.storage.local.set({ downloadedFiles: [] }, () => {
-      countEl.textContent = "0";
-      setStatus("History cleared");
-    });
+    api.storage.local.set(
+      { downloadedFiles: [], historyCleanupPromptPending: false, historyCleanupAckAt: 0 },
+      () => {
+        countEl.textContent = "0";
+        if (cleanupBannerEl) cleanupBannerEl.hidden = true;
+        setStatus("History cleared");
+      }
+    );
   });
+
+  if (cleanupKeepBtn) {
+    cleanupKeepBtn.addEventListener("click", () => {
+      const currentCount = Number(countEl.textContent) || 0;
+      api.storage.local.set(
+        { historyCleanupPromptPending: false, historyCleanupAckAt: currentCount },
+        () => {
+          if (cleanupBannerEl) cleanupBannerEl.hidden = true;
+          setStatus("Records kept");
+        }
+      );
+    });
+  }
+
+  if (cleanupClearBtn) {
+    cleanupClearBtn.addEventListener("click", () => {
+      api.storage.local.set(
+        { downloadedFiles: [], historyCleanupPromptPending: false, historyCleanupAckAt: 0 },
+        () => {
+          countEl.textContent = "0";
+          if (cleanupBannerEl) cleanupBannerEl.hidden = true;
+          setStatus("Cache cleared");
+        }
+      );
+    });
+  }
 
   optionsBtn.addEventListener("click", () => {
     if (api.runtime && typeof api.runtime.openOptionsPage === "function") {
@@ -99,7 +140,8 @@
         changes.hidePopups ||
         changes.showToasts ||
         changes.showFloatingButton ||
-        changes.downloadedFiles
+        changes.downloadedFiles ||
+        changes.historyCleanupPromptPending
       ) {
         loadState();
       }
