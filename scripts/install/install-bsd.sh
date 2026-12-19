@@ -6,7 +6,7 @@ UPDATE_URL="https://github.com/jimed-rand/welib-bypass/releases/download/latest/
 POLICY_NAME="welib-bypass.json"
 
 UNINSTALL=0
-SELECTED_BROWSER="auto"
+SELECTED_BROWSER="all"
 
 usage() {
   cat <<EOF
@@ -17,7 +17,7 @@ Configures Chromium-based browser managed policy on BSD systems
 WeLib Bypass (.crx) from GitHub Releases.
 
 Options:
-  --browser <name>   auto (default), chromium, ungoogled-chromium, iridium, all
+  --browser <name>   all (default), auto, chromium, ungoogled-chromium, iridium
   --uninstall        Remove the WeLib Bypass managed policy file(s)
   -h, --help         Show this help message
 EOF

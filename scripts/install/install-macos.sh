@@ -6,7 +6,7 @@ UPDATE_URL="https://github.com/jimed-rand/welib-bypass/releases/download/latest/
 ENTRY="${EXT_ID};${UPDATE_URL}"
 
 UNINSTALL=0
-SELECTED_BROWSER="chrome"
+SELECTED_BROWSER="all"
 
 usage() {
   cat <<EOF
@@ -16,7 +16,7 @@ Configures macOS managed preferences (ExtensionInstallForcelist) for
 WeLib Bypass (.crx) from GitHub Releases.
 
 Options:
-  --browser <name>   chrome (default), brave, edge, all
+  --browser <name>   all (default), chrome, brave, edge
   --uninstall        Remove the WeLib Bypass managed preference
   -h, --help         Show this help message
 EOF

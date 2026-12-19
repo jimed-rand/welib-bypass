@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
-    [ValidateSet("auto", "chrome", "edge", "brave", "all")]
-    [string]$Browser = "auto",
+    [ValidateSet("all", "auto", "chrome", "edge", "brave")]
+    [string]$Browser = "all",
     [switch]$Uninstall
 )
 
