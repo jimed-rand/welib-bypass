@@ -140,12 +140,12 @@
 
     .wb-fab-wrap {
       position: fixed;
-      right: 18px;
+      left: 18px;
       bottom: 18px;
       z-index: 2147483645;
       display: flex;
       flex-direction: column;
-      align-items: flex-end;
+      align-items: flex-start;
       gap: 8px;
     }
 
@@ -481,9 +481,44 @@
     }
   }
 
+  function isBookDetailPage() {
+    try {
+      return /^\/md5\/[a-f0-9]+/i.test(window.location.pathname || "");
+    } catch {
+      return false;
+    }
+  }
+
+  function findReadModeUrl() {
+    if (!document.querySelectorAll) return "";
+    const links = document.querySelectorAll("a[href]");
+    // Prefer a non-fast (free/slow) Read link if multiple exist
+    let fallback = "";
+    for (const a of links) {
+      const href = a.getAttribute("href") || "";
+      const text = (a.textContent || "").trim().toLowerCase();
+      if (!href || href.startsWith("#") || href.startsWith("javascript:")) continue;
+      if (text === "read" || /\/read(\/|$|\?)/i.test(href)) {
+        const abs = toAbsoluteUrl(href);
+        if (!abs) continue;
+        if (/slow|public|free/i.test(abs)) return abs;
+        fallback = abs;
+      }
+    }
+    return fallback;
+  }
+
   function onFabClick() {
     const entries = Array.from(detectedFiles.values());
-    if (entries.length === 0) return;
+    if (entries.length === 0) {
+      const readUrl = findReadModeUrl();
+      if (readUrl) {
+        window.location.href = readUrl;
+      } else {
+        showToast("info", "WeLib Bypass ready", "Click Read to open the file and auto-download.");
+      }
+      return;
+    }
 
     if (entries.length === 1) {
       const entry = entries[0];
@@ -501,11 +536,30 @@
     if (!fabContainer || !fabButton || !fabMenu) return;
 
     const entries = Array.from(detectedFiles.values());
-    const shouldShow = showFloatingButton && entries.length > 0 && isAllowedHost(window.location.href, customHosts);
+    const onDetailPage = isBookDetailPage();
+    const shouldShow = showFloatingButton && (entries.length > 0 || onDetailPage) && isAllowedHost(window.location.href, customHosts);
     fabContainer.style.display = shouldShow ? "flex" : "none";
     if (!shouldShow) {
       fabMenuOpen = false;
       fabMenu.classList.remove("open");
+      return;
+    }
+
+    fabButton.textContent = "";
+    const dot = document.createElement("span");
+    dot.className = "wb-fab-dot";
+    fabButton.appendChild(dot);
+
+    const text = document.createElement("span");
+
+    if (entries.length === 0) {
+      const readUrl = findReadModeUrl();
+      fabButton.setAttribute("data-status", "ready");
+      text.textContent = readUrl ? "Read & auto-download" : "Ready (open Read mode)";
+      fabButton.appendChild(text);
+      fabMenu.textContent = "";
+      fabMenu.classList.remove("open");
+      fabMenuOpen = false;
       return;
     }
 
@@ -517,13 +571,6 @@
         : latest.status || "ready";
 
     fabButton.setAttribute("data-status", dotStatus);
-    fabButton.textContent = "";
-
-    const dot = document.createElement("span");
-    dot.className = "wb-fab-dot";
-    fabButton.appendChild(dot);
-
-    const text = document.createElement("span");
     text.textContent = entries.length === 1
       ? `Download (${statusLabel(latest.status)})`
       : `${entries.length} books detected`;
@@ -632,6 +679,9 @@
     if (document.documentElement) {
       scanNodes([document.documentElement]);
     }
+    if (isBookDetailPage() && showFloatingButton) {
+      ensureUi();
+    }
     renderFab();
   }
 
@@ -681,6 +731,10 @@
         if (m.type === "childList") {
           if (enabled || showFloatingButton) scanNodes(m.addedNodes);
           if (enabled && hidePopups) scanNagOverlays(m.addedNodes);
+          if (showFloatingButton && isBookDetailPage() && detectedFiles.size === 0) {
+            ensureUi();
+            renderFab();
+          }
         } else if (m.type === "attributes") {
           checkElement(m.target);
         }
