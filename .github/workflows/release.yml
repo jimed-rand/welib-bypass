@@ -64,23 +64,32 @@ jobs:
             --codebase-url "https://github.com/${{ github.repository }}/releases/download/latest/welib-bypass-chromium-${TAG}.crx"
           rm -f "$KEY_PATH"
 
-      - name: Copy installer scripts & generate SHA256SUMS.txt
+      - name: Copy installer scripts & stable XPIs, generate SHA256SUMS.txt
         run: |
+          TAG="${{ steps.meta.outputs.rolling_tag }}"
+          cp "dist/welib-bypass-firefox-mv3-${TAG}.xpi" "dist/welib-bypass-firefox-mv3-latest.xpi"
+          cp "dist/welib-bypass-firefox-mv2-${TAG}.xpi" "dist/welib-bypass-firefox-mv2-latest.xpi"
           cp scripts/install/install-linux.sh dist/
           cp scripts/install/install-windows.ps1 dist/
           cp scripts/install/install-macos.sh dist/
           cp scripts/install/install-bsd.sh dist/
+          cp scripts/install/install-firefox.sh dist/
+          cp scripts/install/install-firefox.ps1 dist/
           cd dist
           sha256sum \
-            "welib-bypass-chromium-${{ steps.meta.outputs.rolling_tag }}.crx" \
-            "welib-bypass-chromium-${{ steps.meta.outputs.rolling_tag }}.zip" \
-            "welib-bypass-firefox-mv3-${{ steps.meta.outputs.rolling_tag }}.xpi" \
-            "welib-bypass-firefox-mv2-${{ steps.meta.outputs.rolling_tag }}.xpi" \
+            "welib-bypass-chromium-${TAG}.crx" \
+            "welib-bypass-chromium-${TAG}.zip" \
+            "welib-bypass-firefox-mv3-${TAG}.xpi" \
+            "welib-bypass-firefox-mv2-${TAG}.xpi" \
+            "welib-bypass-firefox-mv3-latest.xpi" \
+            "welib-bypass-firefox-mv2-latest.xpi" \
             updates.xml \
             install-linux.sh \
             install-windows.ps1 \
             install-macos.sh \
-            install-bsd.sh > SHA256SUMS.txt
+            install-bsd.sh \
+            install-firefox.sh \
+            install-firefox.ps1 > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Publish dated rolling release
@@ -95,11 +104,15 @@ jobs:
             "dist/welib-bypass-chromium-${TAG}.zip" \
             "dist/welib-bypass-firefox-mv3-${TAG}.xpi" \
             "dist/welib-bypass-firefox-mv2-${TAG}.xpi" \
+            "dist/welib-bypass-firefox-mv3-latest.xpi" \
+            "dist/welib-bypass-firefox-mv2-latest.xpi" \
             "dist/updates.xml" \
             "dist/install-linux.sh" \
             "dist/install-windows.ps1" \
             "dist/install-macos.sh" \
             "dist/install-bsd.sh" \
+            "dist/install-firefox.sh" \
+            "dist/install-firefox.ps1" \
             "dist/SHA256SUMS.txt" \
             --title "WeLib Bypass ${TAG}" \
             --notes "Rolling build \`${TAG}\` (manifest version \`${VER}\`)." \
@@ -119,11 +132,15 @@ jobs:
             "dist/welib-bypass-chromium-${TAG}.zip" \
             "dist/welib-bypass-firefox-mv3-${TAG}.xpi" \
             "dist/welib-bypass-firefox-mv2-${TAG}.xpi" \
+            "dist/welib-bypass-firefox-mv3-latest.xpi" \
+            "dist/welib-bypass-firefox-mv2-latest.xpi" \
             "dist/updates.xml" \
             "dist/install-linux.sh" \
             "dist/install-windows.ps1" \
             "dist/install-macos.sh" \
             "dist/install-bsd.sh" \
+            "dist/install-firefox.sh" \
+            "dist/install-firefox.ps1" \
             "dist/SHA256SUMS.txt" \
             --title "WeLib Bypass (latest: ${TAG})" \
             --notes "Latest rolling build \`${TAG}\` (manifest version \`${VER}\`)." \

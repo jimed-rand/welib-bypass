@@ -91,12 +91,32 @@ After running the script, restart your browser (or open `chrome://policy` and cl
 2. Open `chrome://extensions/` and enable **Developer mode**
 3. Click **Load unpacked** and select the extracted folder
 
-### Firefox (unsigned `.xpi`)
+### Firefox & Firefox-based browsers (`policies.json` auto-install or `.xpi`)
 
+**Option A — Easy Firefox policy script (auto-installs & updates via `policies.json`)**
+
+Prompts with a **1 / 2** choice between **MV3** (Firefox 109+) and **MV2** (Firefox 91+), and safely merges with any existing `policies.json`:
+
+- **Linux / macOS / BSD** (uses `doas` or `sudo`):
+  ```sh
+  curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-firefox.sh | sh
+  # Uninstall:
+  curl -fsSL https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-firefox.sh | sh -s -- --uninstall
+  ```
+- **Windows** (run PowerShell as **Administrator**):
+  ```powershell
+  irm https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-firefox.ps1 | iex
+  # Uninstall:
+  & ([scriptblock]::Create((irm https://github.com/jimed-rand/welib-bypass/releases/download/latest/install-firefox.ps1))) -Uninstall
+  ```
+
+After running the script, restart Firefox (check `about:policies` to verify).
+
+> **Note:** Mozilla compiles signature enforcement directly into **standard Release** Firefox, so even `policies.json` cannot permanently load unsigned `.xpi` files there. Use **Firefox ESR, Developer Edition, Nightly, LibreWolf, Waterfox, Floorp, or Zen Browser** for permanent auto-updating installs.
+
+**Option B — Manual `.xpi` / temporary load**
 1. Download `welib-bypass-firefox-mv3-<version>.xpi` (Firefox 109+) or `welib-bypass-firefox-mv2-<version>.xpi` (Firefox 91+)
 2. Install via **Firefox Developer Edition / Nightly / LibreWolf / Waterfox** (with `xpinstall.signatures.required` disabled), or load temporarily via `about:debugging` → **This Firefox** → **Load Temporary Add-on...**
-
-> **Note:** Standard release Firefox requires Mozilla AMO signing for permanent installation.
 
 ## Versioning (Rolling Releases)
 
