@@ -86,7 +86,7 @@ jobs:
               --channel=unlisted \
               --api-key "$AMO_JWT_ISSUER" \
               --api-secret "$AMO_JWT_SECRET" \
-              --timeout 300000; then
+              --timeout 900000; then
               SIGNED=$(find "$out_dir" -maxdepth 1 -name '*.xpi' | head -n 1)
               if [ -n "$SIGNED" ] && [ -f "$SIGNED" ]; then
                 cp "$SIGNED" "$out_xpi"
@@ -95,12 +95,17 @@ jobs:
                 echo "::warning::web-ext finished for ${target} but no .xpi found; keeping unsigned XPI."
               fi
             else
-              echo "::warning::AMO unlisted signing failed for ${target}; keeping unsigned XPI."
+              echo "::warning::AMO unlisted signing failed or timed out for ${target}; keeping unsigned XPI."
             fi
           }
 
-          sign_target "firefox-mv3" "dist/welib-bypass-firefox-mv3-${TAG}.xpi"
-          sign_target "firefox-mv2" "dist/welib-bypass-firefox-mv2-${TAG}.xpi"
+          # Sign MV3 and MV2 in parallel to cut total wait time in half
+          sign_target "firefox-mv3" "dist/welib-bypass-firefox-mv3-${TAG}.xpi" &
+          PID_MV3=$!
+          sign_target "firefox-mv2" "dist/welib-bypass-firefox-mv2-${TAG}.xpi" &
+          PID_MV2=$!
+          wait "$PID_MV3" || true
+          wait "$PID_MV2" || true
 
       - name: Copy installer scripts & stable XPIs, generate SHA256SUMS.txt
         run: |
